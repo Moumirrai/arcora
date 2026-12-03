@@ -29,6 +29,12 @@ export interface SolveOptions {
   elementForces?: boolean;
 }
 
+/**
+ * Receives each new solve result. `null` means no active result: none has
+ * been produced yet, or the previous one was dropped via `clear()`.
+ */
+export type SolveListener = (result: SolveResult | null) => void;
+
 const EMPTY_FIXED_ENDS: Map<string, Float64Array> = new Map();
 
 /**
@@ -44,6 +50,7 @@ export class Solver {
   #patternVersion: number = 0;
   #lastElementStructureVersion: number = -1;
   #lastResult: SolveResult | null = null;
+  #solveListeners = new Set<SolveListener>();
 
   constructor(model: Model) {
     this.#model = model;
@@ -64,6 +71,28 @@ export class Solver {
 
   get lastResult(): SolveResult | null {
     return this.#lastResult;
+  }
+
+  /**
+   * Subscribe to solve completions. Listeners receive the new result after
+   * each successful `solve()` and `null` once `clear()` drops it. Returns an
+   * unsubscribe function.
+   */
+  onSolve(listener: SolveListener): () => void {
+    this.#solveListeners.add(listener);
+    return () => {
+      this.#solveListeners.delete(listener);
+    };
+  }
+
+  /** Drop the active result and notify listeners with `null`. */
+  clear(): void {
+    this.#lastResult = null;
+    this.#emitSolve(null);
+  }
+
+  #emitSolve(result: SolveResult | null): void {
+    for (const listener of [...this.#solveListeners]) listener(result);
   }
 
   /** Displacement of a node axis from the last solve (or null). */
@@ -126,15 +155,17 @@ export class Solver {
       ? this.#recoverElementForces(dof, elements, fixedEnds)
       : [];
 
-    this.#lastResult = {
+    const result: SolveResult = {
       displacements,
       reactions,
       elementForces,
       patternVersion: this.#patternVersion,
       nRed: dof.nRed,
     };
+    this.#lastResult = result;
+    this.#emitSolve(result);
     this.#model.cleanDirty();
-    return this.#lastResult;
+    return result;
   }
 
   destroy(): void {

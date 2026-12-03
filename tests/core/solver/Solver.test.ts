@@ -8,6 +8,7 @@ import { NodalLoad } from "@arcora/core/entities/nodalLoad";
 import { UniformLoad } from "@arcora/core/entities/uniformLoad";
 import { LoadCase, LoadCaseType } from "@arcora/core/entities/loadCase";
 import { Solver } from "@arcora/core/solver/Solver";
+import type { SolveResult } from "@arcora/core/solver/Solver";
 import { Dof } from "@arcora/core/types";
 
 interface Fixture {
@@ -424,5 +425,71 @@ describe("Solver (bridge)", () => {
       (1000 * 3 ** 3) / (3 * fx.E * fx.I),
       8
     );
+  });
+});
+
+describe("Solver (solve event)", () => {
+  function solvedCantilever() {
+    const fx = fixture();
+    const a = addNode(fx, 0, 0);
+    const b = addNode(fx, 3, 0);
+    addElement(fx, a, b);
+    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
+    addLoad(fx, b, { Fy: 1000 });
+    return { fx, b };
+  }
+
+  it("emits the new result after each solve", () => {
+    const { fx } = solvedCantilever();
+    const solver = new Solver(fx.model);
+    const seen: (SolveResult | null)[] = [];
+    solver.onSolve((res) => seen.push(res));
+
+    const r1 = solver.solve(fx.loadCaseID);
+    expect(seen).toEqual([r1]);
+    const r2 = solver.solve(fx.loadCaseID);
+    expect(seen).toEqual([r1, r2]);
+  });
+
+  it("clear emits null and drops the active result", () => {
+    const { fx, b } = solvedCantilever();
+    const solver = new Solver(fx.model);
+    solver.solve(fx.loadCaseID);
+
+    let latest: SolveResult | null = solver.lastResult;
+    solver.onSolve((res) => {
+      latest = res;
+    });
+    solver.clear();
+
+    expect(latest).toBeNull();
+    expect(solver.lastResult).toBeNull();
+    expect(solver.displacementOf(b, Dof.Uy)).toBeNull();
+  });
+
+  it("unsubscribing stops delivery", () => {
+    const { fx } = solvedCantilever();
+    const solver = new Solver(fx.model);
+    const seen: (SolveResult | null)[] = [];
+    const unsub = solver.onSolve((res) => seen.push(res));
+    unsub();
+
+    solver.solve(fx.loadCaseID);
+    solver.clear();
+    expect(seen).toEqual([]);
+  });
+
+  it("a listener may unsubscribe itself mid-emit", () => {
+    const { fx } = solvedCantilever();
+    const solver = new Solver(fx.model);
+    const seen: (SolveResult | null)[] = [];
+    const unsub = solver.onSolve((res) => {
+      seen.push(res);
+      unsub();
+    });
+
+    const r1 = solver.solve(fx.loadCaseID);
+    solver.solve(fx.loadCaseID);
+    expect(seen).toEqual([r1]);
   });
 });

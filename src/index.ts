@@ -56,6 +56,11 @@ export type { InternalForceContribution } from "@arcora/core/entities/elementLoa
 export { Solver } from "@arcora/core/solver/Solver";
 export { Session } from "@arcora/core/solver/Session";
 export { DofIndex } from "@arcora/core/dofIndex";
-export type { ElementForces, SolveResult } from "@arcora/core/solver/Solver";
+export type {
+  ElementForces,
+  SolveListener,
+  SolveOptions,
+  SolveResult,
+} from "@arcora/core/solver/Solver";
 export { Dof } from "@arcora/core/types";
 export type * from "@arcora/core/types";
