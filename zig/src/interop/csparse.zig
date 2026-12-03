@@ -68,369 +68,187 @@ pub const csd = extern struct {
     cc: [5]i64,
 };
 
-/// Wrapper error set for CSparse operations.
 pub const Error = error{
     OutOfMemory,
     OperationFailed,
     FactorizationFailed,
 };
 
-/// Raw CSparse allocation entrypoint.
-///
-/// - `m`: row count.
-/// - `n`: column count.
-/// - `nzmax`: initial nonzero capacity.
-/// - `values`: `1` allocates numeric storage (`x`), `0` keeps pattern-only matrix.
-/// - `triplet`: `1` creates triplet form (`nz >= 0`), `0` creates CSC form (`nz == -1`).
-///
-/// Returns null on failure.
+/// `values`: `1` allocates numeric storage, `0` pattern-only.
+/// `triplet`: `1` triplet form, `0` CSC.
 pub extern fn cs_spalloc(m: i64, n: i64, nzmax: i64, values: i64, triplet: i64) ?*cs;
 
-/// Raw CSparse free entrypoint.
-///
-/// Frees sparse matrix and its internal buffers.
-/// Returns null for chaining, matching CSparse C API.
+/// Returns null for chaining, matching the C API.
 pub extern fn cs_spfree(A: ?*cs) ?*cs;
 
-/// Raw CSparse resize entrypoint.
-///
-/// - `A`: matrix to resize.
-/// - `nzmax`: new capacity; `<= 0` means "fit to current nnz".
-///
-/// Returns non-zero on success, zero on failure.
+/// `nzmax <= 0` fits capacity to the current nnz.
 pub extern fn cs_sprealloc(A: ?*cs, nzmax: i64) i64;
 
-/// Raw CSparse triplet insertion entrypoint.
-///
-/// Appends one entry `(i, j, x)` into triplet matrix `T`.
-/// Returns non-zero on success, zero on failure.
 pub extern fn cs_entry(T: ?*cs, i: i64, j: i64, x: f64) i64;
 
-/// Raw CSparse conversion entrypoint.
-///
-/// Converts triplet matrix into CSC format.
-/// Returns newly allocated matrix or null on failure.
 pub extern fn cs_compress(T: ?*cs) ?*cs;
 
-/// Raw CSparse add entrypoint.
-///
-/// Computes `alpha * A + beta * B` and returns newly allocated CSC matrix.
-/// Returns null on failure.
+/// Computes `alpha*A + beta*B`.
 pub extern fn cs_add(A: ?*cs, B: ?*cs, alpha: f64, beta: f64) ?*cs;
 
-/// Raw CSparse transpose entrypoint.
-///
-/// - `values`: `1` transposes numeric values too, `0` transposes pattern only.
-///
-/// Returns newly allocated transposed matrix or null on failure.
+/// `values`: `1` transposes values too, `0` pattern only.
 pub extern fn cs_transpose(A: ?*cs, values: i64) ?*cs;
 
-/// Raw CSparse symbolic analysis entrypoint.
-///
-/// - `order`: ordering mode (`0` natural, `1` AMD).
-///
-/// Returns symbolic factorization or null on failure.
+/// `order`: `0` natural, `1` AMD.
 pub extern fn cs_schol(order: i64, A: ?*cs) ?*css;
 
-/// Raw CSparse symbolic free entrypoint.
 pub extern fn cs_sfree(S: ?*css) ?*css;
 
-/// Raw CSparse numeric factorization entrypoint.
-///
-/// Computes numeric Cholesky factorization using matrix `A` and symbolic `S`.
-/// Returns numeric factorization or null on failure.
 pub extern fn cs_chol(A: ?*cs, S: ?*css) ?*csn;
 
-/// Raw CSparse numeric free entrypoint.
 pub extern fn cs_nfree(N: ?*csn) ?*csn;
 
-/// Raw CSparse solve entrypoint.
-///
-/// - `order`: ordering mode (`0` natural, `1` AMD).
-/// - `A`: input matrix (CSC expected).
-/// - `b`: in/out RHS vector; overwritten in-place with solution `x`.
-///
-/// Returns non-zero on success, zero on failure.
+/// `order`: `0` natural, `1` AMD. `b` is overwritten in-place with the solution.
 pub extern fn cs_cholsol(order: i64, A: ?*cs, b: [*c]f64) i64;
 
-/// Raw CSparse duplicate removal entrypoint.
-///
-/// Removes duplicate entries from matrix, summing values.
-/// Returns non-zero on success, zero on failure.
+/// Duplicate entries are summed.
 pub extern fn cs_dupl(A: ?*cs) i64;
 
-/// Raw CSparse matrix-vector multiply entrypoint.
-///
-/// Computes `y += A * x`.
-/// Returns non-zero on success, zero on failure.
+/// Computes `y += A*x`.
 pub extern fn cs_gaxpy(A: ?*cs, x: [*c]f64, y: [*c]f64) i64;
 
-/// Raw CSparse matrix-matrix multiply entrypoint.
-///
-/// Computes `C = A * B` and returns newly allocated CSC matrix.
-/// Returns null on failure.
 pub extern fn cs_multiply(A: ?*cs, B: ?*cs) ?*cs;
 
-/// Raw CSparse AMD ordering entrypoint.
-///
-/// - `order`: ordering mode (`0` natural, `1` just AMD, `2` AMD then postorder).
-///
-/// Returns permutation vector, or null (zero pointer) on failure.
+/// `order`: `0` natural, `1` AMD, `2` AMD then postorder.
 pub extern fn cs_amd(order: i64, A: ?*cs) [*c]i64;
 
-/// Raw CSparse inverse permute entrypoint.
-///
 /// Computes `x(p) = b`.
-/// Returns non-zero always.
 pub extern fn cs_ipvec(p: [*c]i64, b: [*c]f64, x: [*c]f64, n: i64) i64;
 
-/// Raw CSparse forward triangular solve entrypoint.
-///
-/// Solves `L * x = x` in-place with lower triangular L.
-/// Returns non-zero on success, zero on failure.
+/// Solves `L*x = x` in-place with lower triangular L.
 pub extern fn cs_lsolve(L: ?*cs, x: [*c]f64) i64;
 
-/// Raw CSparse backward triangular solve entrypoint.
-///
-/// Solves `L' * x = x` in-place with lower triangular L.
-/// Returns non-zero on success, zero on failure.
+/// Solves `L'*x = x` in-place.
 pub extern fn cs_ltsolve(L: ?*cs, x: [*c]f64) i64;
 
-/// Raw CSparse invert permutation entrypoint.
-///
-/// Returns inverse of permutation `p`, or null (zero pointer) on failure.
 pub extern fn cs_pinv(p: [*c]i64, n: i64) [*c]i64;
 
-/// Raw CSparse permute vector entrypoint.
-///
 /// Computes `x = b(p)`.
-/// Returns non-zero always.
 pub extern fn cs_pvec(p: [*c]i64, b: [*c]f64, x: [*c]f64, n: i64) i64;
 
-/// Raw CSparse symmetric permutation entrypoint.
-///
-/// Computes `C = A(p,p)` where `pinv` is the inverse of `p`.
-/// - `values`: `1` permutes numeric values too, `0` pattern-only.
-///
-/// Returns newly allocated matrix or null on failure.
+pub extern fn cs_scatter(A: ?*cs, j: i64, x: [*c]f64, w: [*c]i64, xi: [*c]i64, mark: i64) i64;
+
+/// Computes `C = A(p,p)`; `pinv` is the inverse of `p`.
+/// `values`: `1` permutes values too, `0` pattern-only.
 pub extern fn cs_symperm(A: ?*cs, pinv: [*c]i64, values: i64) ?*cs;
 
-/// Raw CSparse dmperm free entrypoint.
 pub extern fn cs_dfree(D: ?*csd) ?*csd;
 
-/// Raw CSparse memory free entrypoint.
-///
-/// Frees a pointer allocated via cs_malloc, cs_calloc, cs_realloc, cs_pinv, cs_amd, etc.
+/// Frees anything CSparse allocated (cs_malloc, cs_amd, cs_pinv, ...).
 pub extern fn cs_free(p: ?*anyopaque) ?*anyopaque;
 
-/// Safe wrapper for `cs_spalloc`.
-///
-/// - `m`: row count.
-/// - `n`: column count.
-/// - `nzmax`: initial nonzero capacity.
-/// - `values`: `1` allocates numeric storage (`x`), `0` pattern-only matrix.
-/// - `triplet`: `1` triplet form (for `entry`), `0` CSC form.
-///
-/// Returns `error.OutOfMemory` on failure.
 pub fn spalloc(m: i64, n: i64, nzmax: i64, values: i64, triplet: i64) Error!*cs {
     return cs_spalloc(m, n, nzmax, values, triplet) orelse error.OutOfMemory;
 }
 
-/// Safe wrapper for `cs_spfree`.
-///
-/// Frees sparse matrix and its internal buffers.
 pub fn spfree(A: ?*cs) void {
     _ = cs_spfree(A);
 }
 
-/// Safe wrapper for `cs_sprealloc`.
-///
-/// - `A`: matrix to resize.
-/// - `nzmax`: target capacity, `<= 0` means fit to current nnz.
-///
-/// Returns `error.OperationFailed` on failure.
 pub fn sprealloc(A: *cs, nzmax: i64) Error!void {
     if (cs_sprealloc(A, nzmax) == 0) return error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_entry`.
-///
-/// Appends one triplet entry `(i, j, x)`.
-/// Returns `error.OperationFailed` on failure.
 pub fn entry(T: *cs, i: i64, j: i64, x: f64) Error!void {
     if (cs_entry(T, i, j, x) == 0) return error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_compress`.
-///
-/// Converts triplet matrix into CSC and returns newly allocated matrix.
-/// Returns `error.OperationFailed` on failure.
 pub fn compress(T: *cs) Error!*cs {
     return cs_compress(T) orelse error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_add`.
-///
-/// Computes `alpha * A + beta * B` and returns newly allocated matrix.
-/// Returns `error.OperationFailed` on failure.
 pub fn add(A: *cs, B: *cs, alpha: f64, beta: f64) Error!*cs {
     return cs_add(A, B, alpha, beta) orelse error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_transpose`.
-///
-/// - `values`: `1` transposes values too, `0` pattern-only transpose.
-///
-/// Returns newly allocated transposed matrix.
-/// Returns `error.OperationFailed` on failure.
 pub fn transpose(A: *cs, values: i64) Error!*cs {
     return cs_transpose(A, values) orelse error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_schol`.
-///
-/// - `order`: ordering mode (`0` natural, `1` AMD).
-///
-/// Returns symbolic factorization.
-/// Returns `error.OperationFailed` on failure.
 pub fn schol(order: i64, A: *cs) Error!*css {
     return cs_schol(order, A) orelse error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_sfree`.
 pub fn sfree(S: ?*css) void {
     _ = cs_sfree(S);
 }
 
-/// Safe wrapper for `cs_chol`.
-///
-/// Returns numeric factorization.
-/// Returns `error.OperationFailed` on failure.
 pub fn chol(A: *cs, S: *css) Error!*csn {
     return cs_chol(A, S) orelse error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_nfree`.
 pub fn nfree(N: ?*csn) void {
     _ = cs_nfree(N);
 }
 
-/// Safe wrapper for `cs_cholsol`.
-///
-/// - `order`: ordering mode (`0` natural, `1` AMD).
-/// - `A`: input matrix in CSC format.
-/// - `b`: in/out RHS vector; overwritten in-place with solution `x`.
-///
-/// Returns `error.FactorizationFailed` on solve failure.
 pub fn cholsol(order: i64, A: *cs, b: [*c]f64) Error!void {
     if (cs_cholsol(order, A, b) == 0) return error.FactorizationFailed;
 }
 
-/// Safe wrapper for `cs_dupl`.
-///
-/// Removes duplicate entries from matrix, summing values.
-/// Returns `error.OperationFailed` on failure.
 pub fn dupl(A: *cs) Error!void {
     if (cs_dupl(A) == 0) return error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_gaxpy`.
-///
-/// Computes `y += A * x`.
-/// Returns `error.OperationFailed` on failure.
 pub fn gaxpy(A: *cs, x: [*c]f64, y: [*c]f64) Error!void {
     if (cs_gaxpy(A, x, y) == 0) return error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_multiply`.
-///
-/// Computes `C = A * B` and returns newly allocated CSC matrix.
-/// Returns `error.OperationFailed` on failure.
 pub fn multiply(A: *cs, B: *cs) Error!*cs {
     return cs_multiply(A, B) orelse error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_amd`.
-///
-/// - `order`: ordering mode (`0` natural, `1` just AMD, `2` AMD then postorder).
-///
-/// Returns permutation vector.
-/// Returns `error.OperationFailed` on failure.
 pub fn amd(order: i64, A: *cs) Error![*c]i64 {
     const result = cs_amd(order, A);
     if (@intFromPtr(result) == 0) return error.OperationFailed;
     return result;
 }
 
-/// Safe wrapper for `cs_ipvec`.
-///
-/// Computes `x(p) = b`. Always succeeds.
 pub fn ipvec(p: [*c]i64, b: [*c]f64, x: [*c]f64, n: i64) void {
     _ = cs_ipvec(p, b, x, n);
 }
 
-/// Safe wrapper for `cs_lsolve`.
-///
-/// Solves `L * x = x` in-place with lower triangular L.
-/// Returns `error.OperationFailed` on failure.
 pub fn lsolve(L: *cs, x: [*c]f64) Error!void {
     if (cs_lsolve(L, x) == 0) return error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_ltsolve`.
-///
-/// Solves `L' * x = x` in-place with lower triangular L.
-/// Returns `error.OperationFailed` on failure.
 pub fn ltsolve(L: *cs, x: [*c]f64) Error!void {
     if (cs_ltsolve(L, x) == 0) return error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_pinv`.
-///
-/// Returns inverse of permutation `p`.
-/// Returns `error.OperationFailed` on failure.
 pub fn pinv(p: [*c]i64, n: i64) Error![*c]i64 {
     const result = cs_pinv(p, n);
     if (@intFromPtr(result) == 0) return error.OperationFailed;
     return result;
 }
 
-/// Safe wrapper for `cs_pvec`.
-///
-/// Computes `x = b(p)`. Always succeeds.
 pub fn pvec(p: [*c]i64, b: [*c]f64, x: [*c]f64, n: i64) void {
     _ = cs_pvec(p, b, x, n);
 }
 
-/// Safe wrapper for `cs_symperm`.
-///
-/// Computes `C = A(p,p)` where `p_inv` is the inverse of `p`.
-/// - `values`: `1` permutes numeric values too, `0` pattern-only.
-///
-/// Returns newly allocated matrix.
-/// Returns `error.OperationFailed` on failure.
+pub fn scatter(A: *cs, j: i64, x: [*c]f64, w: [*c]i64, xi: [*c]i64, mark: i64) Error!i64 {
+    const result = cs_scatter(A, j, x, w, xi, mark);
+    if (result < 0) return error.OperationFailed;
+    return result;
+}
+
 pub fn symperm(A: *cs, p_inv: [*c]i64, values: i64) Error!*cs {
     return cs_symperm(A, p_inv, values) orelse error.OperationFailed;
 }
 
-/// Safe wrapper for `cs_dfree`.
 pub fn dfree(D: ?*csd) void {
     _ = cs_dfree(D);
 }
 
-/// Safe wrapper for `cs_free`.
-///
-/// Frees a pointer allocated by CSparse.
 pub fn free(p: ?*anyopaque) void {
     _ = cs_free(p);
 }
 
-/// Converts CSparse matrix to a row-major dense vector of length `m*n`.
-///
-/// - `allocator`: allocator used for output buffer.
-/// - `A`: input sparse matrix (triplet or CSC).
-///
-/// Caller owns and must free the returned slice with the same allocator.
+/// Row-major dense vector of length `m*n`; caller owns the returned slice.
 pub fn toDense(allocator: std.mem.Allocator, A: *const cs) ![]f64 {
     const rows: usize = @intCast(A.m);
     const cols: usize = @intCast(A.n);
@@ -534,14 +352,15 @@ test "csparse: gaxpy" {
     defer spfree(A);
 
     var x = [_]f64{ 1.0, 2.0, 3.0, 4.0 };
-    var y = [_]f64{0.0} ** 4;
+    var y: [4]f64 = @splat(4);
 
     try gaxpy(A, @ptrCast(&x), @ptrCast(&y));
 
-    try testing.expectEqual(@as(f64, 6.0), y[0]);
-    try testing.expectEqual(@as(f64, 12.0), y[1]);
-    try testing.expectEqual(@as(f64, 18.0), y[2]);
-    try testing.expectEqual(@as(f64, 19.0), y[3]);
+    // y starts at 4 and cs_gaxpy accumulates (y += A*x), so 4 + A*x.
+    try testing.expectEqual(@as(f64, 10.0), y[0]);
+    try testing.expectEqual(@as(f64, 16.0), y[1]);
+    try testing.expectEqual(@as(f64, 22.0), y[2]);
+    try testing.expectEqual(@as(f64, 23.0), y[3]);
 }
 
 test "csparse: multiply" {
@@ -639,7 +458,7 @@ test "csparse: sprealloc" {
 test "csparse: ipvec, pvec, pinv" {
     var p = [_]i64{ 2, 0, 3, 1 };
     var b = [_]f64{ 10.0, 20.0, 30.0, 40.0 };
-    var x = [_]f64{0.0} ** 4;
+    var x: [4]f64 = @splat(0);
 
     pvec(@ptrCast(&p), @ptrCast(&b), @ptrCast(&x), 4);
     try testing.expectEqual(@as(f64, 30.0), x[0]);
@@ -679,7 +498,7 @@ test "csparse: lsolve and ltsolve" {
     try lsolve(L, @ptrCast(&x));
     try ltsolve(L, @ptrCast(&x));
 
-    var Ax = [_]f64{0.0} ** 4;
+    var Ax: [4]f64 = @splat(0);
     try gaxpy(A, @ptrCast(&x), @ptrCast(&Ax));
 
     try testing.expectApproxEqAbs(b[0], Ax[0], 1e-10);
@@ -735,7 +554,7 @@ test "csparse: cholsol" {
 
     try cholsol(1, A, @ptrCast(&b));
 
-    var Ax = [_]f64{0.0} ** 4;
+    var Ax: [4]f64 = @splat(0);
     try gaxpy(A, @ptrCast(&b), @ptrCast(&Ax));
 
     try testing.expectApproxEqAbs(b_orig[0], Ax[0], 1e-10);

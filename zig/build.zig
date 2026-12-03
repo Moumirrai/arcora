@@ -42,23 +42,18 @@ fn addCsparse(b: *std.Build, module: *std.Build.Module) void {
 }
 
 pub fn build(b: *std.Build) void {
-    // -----------------------------------------------------------------
-    // Wasm library build
-    // -----------------------------------------------------------------
+    // wasm library build
     const wasm_target = b.resolveTargetQuery(.{
         .cpu_arch = .wasm32,
         .os_tag = .freestanding,
     });
-
-    // Defaults to ReleaseSmall but can be overridden with -Doptimize=Debug etc.
-    const optimize = .ReleaseSmall;
 
     const lib = b.addExecutable(.{
         .name = "arcora",
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/root.zig"),
             .target = wasm_target,
-            .optimize = optimize,
+            .optimize = .ReleaseSmall,
         }),
     });
 
@@ -75,17 +70,14 @@ pub fn build(b: *std.Build) void {
 
     b.getInstallStep().dependOn(&install_wasm.step);
 
-    // -----------------------------------------------------------------
-    // Native Testing
-    // -----------------------------------------------------------------
+    // native tests
     const test_target = b.resolveTargetQuery(.{
         .cpu_arch = .x86_64,
         .os_tag = .linux,
         .abi = .musl,
     });
 
-    // Tests always run in Debug so safety checks (bounds, overflow, etc.)
-    // stay on regardless of what the wasm build's optimize mode is set to.
+    // Debug keeps safety checks on in tests.
     const test_optimize: std.builtin.OptimizeMode = .Debug;
 
     const main_tests = b.addTest(.{
@@ -98,7 +90,6 @@ pub fn build(b: *std.Build) void {
 
     addCsparse(b, main_tests.root_module);
 
-    // Native builds must link to the host's standard C library
     main_tests.root_module.link_libc = true;
 
     const run_main_tests = b.addRunArtifact(main_tests);

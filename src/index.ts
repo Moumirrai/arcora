@@ -15,5 +15,9 @@ export { AddElementOperation } from "@arcora/repository/operations/elementCreate
 export { RemoveNodeOperation } from "@arcora/repository/operations/nodeDelete";
 export { RemoveElementOperation } from "@arcora/repository/operations/elementDelete";
 export { UpdateNodeOperation } from "@arcora/repository/operations/nodeUpdate";
-export { SparseSolver } from "@arcora/core/solver/SparseSolver";
+export { Solver } from "@arcora/core/solver/Solver";
+export { Session } from "@arcora/core/solver/Session";
+export { DofIndex } from "@arcora/core/dofIndex";
+export type { ElementForces, SolveResult } from "@arcora/core/solver/Solver";
+export { Dof } from "@arcora/core/types";
 export type * from "@arcora/core/types";
