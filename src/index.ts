@@ -15,6 +15,16 @@ export { AddElementOperation } from "@arcora/repository/operations/elementCreate
 export { RemoveNodeOperation } from "@arcora/repository/operations/nodeDelete";
 export { RemoveElementOperation } from "@arcora/repository/operations/elementDelete";
 export { UpdateNodeOperation } from "@arcora/repository/operations/nodeUpdate";
+export { AddBoundaryConditionOperation } from "@arcora/repository/operations/boundaryConditionCreate";
+export { UpdateBoundaryConditionOperation } from "@arcora/repository/operations/boundaryConditionUpdate";
+export { RemoveBoundaryConditionOperation } from "@arcora/repository/operations/boundaryConditionDelete";
+export { BCType } from "@arcora/core/entities/boundaryCondition";
+export type {
+  BCData,
+  DependentDofData,
+  MasterDof,
+  SpringDofData,
+} from "@arcora/core/entities/boundaryCondition";
 export { Solver } from "@arcora/core/solver/Solver";
 export { Session } from "@arcora/core/solver/Session";
 export { DofIndex } from "@arcora/core/dofIndex";
