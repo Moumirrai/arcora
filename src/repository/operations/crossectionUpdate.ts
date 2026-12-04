@@ -26,6 +26,7 @@ export class UpdateCrossectionOperation implements IOperation {
     }
 
     crossection.area = data.area;
+    crossection.height = data.height;
     crossection.Iy = data.Iy;
     crossection.Iz = data.Iz;
 

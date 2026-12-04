@@ -27,6 +27,7 @@ describe("Element class", () => {
   });
   const crossection = new Crossection(model, {
     area: 0.01,
+    height: 0.5,
     Iy: 8.333e-6,
     Iz: 8.333e-6,
   });

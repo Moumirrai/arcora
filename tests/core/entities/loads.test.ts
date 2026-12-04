@@ -31,6 +31,7 @@ describe("loads", () => {
   });
   const crossection = new Crossection(model, {
     area: 0.01,
+    height: 0.5,
     Iy: 8.333e-6,
     Iz: 8.333e-6,
   });
@@ -90,8 +91,8 @@ describe("loads", () => {
         nodeID: nodeA.id,
         loadCaseID: loadCase.id,
         Fx: 100,
-        Fy: -50,
-        Mz: 25,
+        Fz: -50,
+        My: 25,
       });
       expect(load.nodeID).toBe(nodeA.id);
       expect(load.loadCaseID).toBe(loadCase.id);
@@ -100,8 +101,8 @@ describe("loads", () => {
         nodeID: nodeA.id,
         loadCaseID: loadCase.id,
         Fx: 100,
-        Fy: -50,
-        Mz: 25,
+        Fz: -50,
+        My: 25,
       });
     });
 
@@ -110,37 +111,37 @@ describe("loads", () => {
         nodeID: nodeA.id,
         loadCaseID: loadCase.id,
         Fx: 0,
-        Fy: 0,
-        Mz: 0,
+        Fz: 0,
+        My: 0,
       });
       model.dirty = false;
-      load.Fy = 42;
+      load.Fz = 42;
       expect(load.dirty).toBe(true);
       expect(model.dirty).toBe(true);
-      expect(load.Fy).toBe(42);
+      expect(load.Fz).toBe(42);
       load.cleanDirty();
       expect(load.dirty).toBe(false);
     });
   });
 
   describe("UniformLoad", () => {
-    // qx=2, qy=3, L=5
+    // qx=2, qz=3, L=5
     const load = new UniformLoad(model, {
       elementID: element.id,
       loadCaseID: loadCase.id,
       qx: 2,
-      qy: 3,
+      qz: 3,
     });
 
     it("computes equivalent nodal forces for rigid element", () => {
       const f = load.getEquivalentNodalForces();
       expect(Array.from(f)).toEqual([
         5, // qx*L/2
-        7.5, // qy*L/2
-        6.25, // qy*L^2/12
+        7.5, // qz*L/2
+        -6.25, // -qz*L^2/12
         5,
         7.5,
-        -6.25,
+        6.25, // qz*L^2/12
       ]);
     });
 
@@ -148,17 +149,17 @@ describe("loads", () => {
       const atStart = load.getInternalForceContribution(0);
       expect(atStart.N).toBeCloseTo(5);
       expect(atStart.V).toBeCloseTo(7.5);
-      expect(atStart.M).toBeCloseTo(6.25);
+      expect(atStart.M).toBeCloseTo(-6.25);
 
       const mid = load.getInternalForceContribution(2.5);
       expect(mid.N).toBeCloseTo(5 - 2 * 2.5);
       expect(mid.V).toBeCloseTo(7.5 - 3 * 2.5);
-      expect(mid.M).toBeCloseTo(6.25 + 7.5 * 2.5 - (3 * 2.5 * 2.5) / 2);
+      expect(mid.M).toBeCloseTo(-6.25 - 7.5 * 2.5 + (3 * 2.5 * 2.5) / 2);
 
       const atEnd = load.getInternalForceContribution(5);
       expect(atEnd.N).toBeCloseTo(5 - 2 * 5);
       expect(atEnd.V).toBeCloseTo(7.5 - 3 * 5);
-      expect(atEnd.M).toBeCloseTo(6.25 + 7.5 * 5 - (3 * 25) / 2);
+      expect(atEnd.M).toBeCloseTo(-6.25 - 7.5 * 5 + (3 * 25) / 2);
     });
 
     it("condenses nodal forces with hinge at node 1", () => {
@@ -174,15 +175,15 @@ describe("loads", () => {
         elementID: hinged.id,
         loadCaseID: loadCase.id,
         qx: 0,
-        qy: 3,
+        qz: 3,
       });
       const f = hLoad.getEquivalentNodalForces();
-      // propped cantilever: V1 = 3qL/8, V2 = 5qL/8, M2 = -qL^2/8
+      // propped cantilever: V1 = 3qL/8, V2 = 5qL/8, M2 = qL^2/8
       expect(f[0]).toBeCloseTo(0);
       expect(f[1]).toBeCloseTo((3 * 3 * 5) / 8);
       expect(f[2]).toBeCloseTo(0);
       expect(f[4]).toBeCloseTo((5 * 3 * 5) / 8);
-      expect(f[5]).toBeCloseTo(-(3 * 25) / 8);
+      expect(f[5]).toBeCloseTo((3 * 25) / 8);
     });
 
     it("round-trips through toData and marks dirty", () => {
@@ -191,13 +192,13 @@ describe("loads", () => {
         elementID: element.id,
         loadCaseID: loadCase.id,
         qx: 2,
-        qy: 3,
+        qz: 3,
       });
       model.dirty = false;
-      load.qy = 5;
+      load.qz = 5;
       expect(load.dirty).toBe(true);
       expect(model.dirty).toBe(true);
-      expect(load.qy).toBe(5);
+      expect(load.qz).toBe(5);
       load.cleanDirty();
       expect(load.dirty).toBe(false);
     });
@@ -205,21 +206,21 @@ describe("loads", () => {
 
   describe("TrapezoidalLoad", () => {
     it("computes equivalent nodal forces for triangular transverse load", () => {
-      // q1y=0, q2y=4, L=5: resultant = 10
+      // q1z=0, q2z=4, L=5: resultant = 10
       const load = new TrapezoidalLoad(model, {
         elementID: element.id,
         loadCaseID: loadCase.id,
         q1x: 0,
-        q1y: 0,
+        q1z: 0,
         q2x: 0,
-        q2y: 4,
+        q2z: 4,
       });
       const f = load.getEquivalentNodalForces();
       expect(f[0]).toBeCloseTo(0);
       expect(f[1]).toBeCloseTo((4 * 5 * 3) / 20); // q2*L*3/20
-      expect(f[2]).toBeCloseTo((4 * 25) / 30); // q2*L^2/30
+      expect(f[2]).toBeCloseTo(-(4 * 25) / 30); // -q2*L^2/30
       expect(f[4]).toBeCloseTo((4 * 5 * 7) / 20); // q2*L*7/20
-      expect(f[5]).toBeCloseTo(-(4 * 25) / 20); // -q2*L^2/20
+      expect(f[5]).toBeCloseTo((4 * 25) / 20); // q2*L^2/20
       expect(f[1]! + f[4]!).toBeCloseTo(10); // resultant
     });
 
@@ -228,15 +229,15 @@ describe("loads", () => {
         elementID: element.id,
         loadCaseID: loadCase.id,
         q1x: 2,
-        q1y: 3,
+        q1z: 3,
         q2x: 2,
-        q2y: 3,
+        q2z: 3,
       });
       const uniform = new UniformLoad(model, {
         elementID: element.id,
         loadCaseID: loadCase.id,
         qx: 2,
-        qy: 3,
+        qz: 3,
       });
       expect(Array.from(trapez.getEquivalentNodalForces())).toEqual(
         Array.from(uniform.getEquivalentNodalForces())
@@ -248,14 +249,14 @@ describe("loads", () => {
         elementID: element.id,
         loadCaseID: loadCase.id,
         q1x: 0,
-        q1y: 0,
+        q1z: 0,
         q2x: 0,
-        q2y: 4,
+        q2z: 4,
       });
-      // at x=0: V1 = 3, M1 = 10/3 (from equivalent force solution)
+      // at x=0: V1 = 3, M1 = -10/3 (from equivalent force solution)
       const start = load.getInternalForceContribution(0);
       expect(start.V).toBeCloseTo(3);
-      expect(start.M).toBeCloseTo(10 / 3);
+      expect(start.M).toBeCloseTo(-10 / 3);
       // equilibrium at x=L: V = V1 - resultant = 3 - 10 = -7, N = 0
       const end = load.getInternalForceContribution(5);
       expect(end.V).toBeCloseTo(-7);
@@ -270,15 +271,15 @@ describe("loads", () => {
         loadCaseID: loadCase.id,
         position: 0.5,
         Fx: 0,
-        Fy: 10,
-        Mz: 0,
+        Fz: 10,
+        My: 0,
       });
       const f = load.getEquivalentNodalForces();
       expect(f[0]).toBeCloseTo(0);
-      expect(f[1]).toBeCloseTo(5); // Fy/2
-      expect(f[4]).toBeCloseTo(5); // Fy/2
-      expect(f[2]).toBeCloseTo(6.25); // Fy*L/8
-      expect(f[5]).toBeCloseTo(-6.25);
+      expect(f[1]).toBeCloseTo(5); // Fz/2
+      expect(f[4]).toBeCloseTo(5); // Fz/2
+      expect(f[2]).toBeCloseTo(-6.25); // -Fz*L/8
+      expect(f[5]).toBeCloseTo(6.25);
       expect(f[1]! + f[4]!).toBeCloseTo(10);
     });
 
@@ -288,13 +289,13 @@ describe("loads", () => {
         loadCaseID: loadCase.id,
         position: 0.5,
         Fx: 0,
-        Fy: 0,
-        Mz: 10,
+        Fz: 0,
+        My: 10,
       });
       const f = load.getEquivalentNodalForces();
-      expect(f[1]).toBeCloseTo(-3);
+      expect(f[1]).toBeCloseTo(3);
       expect(f[2]).toBeCloseTo(-2.5);
-      expect(f[4]).toBeCloseTo(3);
+      expect(f[4]).toBeCloseTo(-3);
       expect(f[5]).toBeCloseTo(-2.5);
     });
 
@@ -304,8 +305,8 @@ describe("loads", () => {
         loadCaseID: loadCase.id,
         position: 0.4,
         Fx: 4,
-        Fy: 10,
-        Mz: 0,
+        Fz: 10,
+        My: 0,
       });
       const before = load.getInternalForceContribution(1); // a = 2
       const after = load.getInternalForceContribution(3); // > a
@@ -319,13 +320,13 @@ describe("loads", () => {
         loadCaseID: loadCase.id,
         position: 0.5,
         Fx: 0,
-        Fy: 0,
-        Mz: 10,
+        Fz: 0,
+        My: 10,
       });
       const a = 0.5 * element.length;
       const before = load.getInternalForceContribution(a - 1e-9);
       const after = load.getInternalForceContribution(a);
-      // a concentrated couple applies a moment discontinuity of magnitude Mz...
+      // a concentrated couple applies a moment discontinuity of magnitude My...
       expect(before.M - after.M).toBeCloseTo(10);
       // ...but leaves the shear and axial force continuous
       expect(after.V).toBeCloseTo(before.V);
@@ -338,8 +339,8 @@ describe("loads", () => {
         loadCaseID: loadCase.id,
         position: 0.5,
         Fx: 1,
-        Fy: 2,
-        Mz: 3,
+        Fz: 2,
+        My: 3,
       });
       expect(load.toData()).toEqual({
         id: load.id,
@@ -347,8 +348,8 @@ describe("loads", () => {
         loadCaseID: loadCase.id,
         position: 0.5,
         Fx: 1,
-        Fy: 2,
-        Mz: 3,
+        Fz: 2,
+        My: 3,
       });
     });
   });
@@ -358,11 +359,11 @@ describe("loads", () => {
       const load = new ThermalLoad(model, {
         elementID: element.id,
         loadCaseID: loadCase.id,
-        deltaT: 100,
-        deltaTGradient: 10,
+        deltaTtop: 95,
+        deltaTbottom: 105,
       });
-      const fAxial = 210e9 * 0.01 * 1.2e-5 * 100;
-      const fMoment = 210e9 * 8.333e-6 * 1.2e-5 * 10;
+      const fAxial = 210e9 * 0.01 * 1.2e-5 * 100; // dT0 = (95 + 105) / 2
+      const fMoment = (210e9 * 8.333e-6 * 1.2e-5 * 10) / 0.5; // dT1 = 105 - 95
       const f = load.getEquivalentNodalForces();
       expect(f[0]).toBeCloseTo(-fAxial);
       expect(f[1]).toBeCloseTo(0);
@@ -376,11 +377,11 @@ describe("loads", () => {
       const load = new ThermalLoad(model, {
         elementID: element.id,
         loadCaseID: loadCase.id,
-        deltaT: 100,
-        deltaTGradient: 10,
+        deltaTtop: 95,
+        deltaTbottom: 105,
       });
       const fAxial = 210e9 * 0.01 * 1.2e-5 * 100;
-      const fMoment = 210e9 * 8.333e-6 * 1.2e-5 * 10;
+      const fMoment = (210e9 * 8.333e-6 * 1.2e-5 * 10) / 0.5;
       const start = load.getInternalForceContribution(0);
       const end = load.getInternalForceContribution(5);
       expect(start.N).toBeCloseTo(-fAxial);

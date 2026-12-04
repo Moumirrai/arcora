@@ -32,7 +32,7 @@ describe("DofIndex", () => {
     const a = [...model.nodes.keys()][0]!;
     const b = [...model.nodes.keys()][1]!;
     model.boundaryConditions.set(
-      ...bc(a, { dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0, [Dof.Rz]: 0 } })
+      ...bc(a, { dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0, [Dof.Ry]: 0 } })
     );
 
     const idx = DofIndex.build(model, 1);
@@ -41,8 +41,8 @@ describe("DofIndex", () => {
     expect(idx.nX).toBe(3);
     // B's dofs are active 0,1,2
     expect(idx.reducedIndexOf(b, Dof.Ux)).toBe(0);
-    expect(idx.reducedIndexOf(b, Dof.Uy)).toBe(1);
-    expect(idx.reducedIndexOf(b, Dof.Rz)).toBe(2);
+    expect(idx.reducedIndexOf(b, Dof.Uz)).toBe(1);
+    expect(idx.reducedIndexOf(b, Dof.Ry)).toBe(2);
     expect(idx.reducedIndexOf(a, Dof.Ux)).toBe(-1);
     expect(idx.uKnown[idx.indexlOf(a, Dof.Ux)]).toBe(0);
   });
@@ -55,7 +55,7 @@ describe("DofIndex", () => {
     const idx = DofIndex.build(model, 1);
     expect(idx.nRed).toBe(2);
     expect(idx.reducedIndexOf(a, Dof.Ux)).toBe(-1);
-    expect(idx.reducedIndexOf(a, Dof.Uy)).toBe(0);
+    expect(idx.reducedIndexOf(a, Dof.Uz)).toBe(0);
   });
 
   it("flattens dependent chains into direct masters", () => {
@@ -67,7 +67,7 @@ describe("DofIndex", () => {
     const [a, b, c] = [...model.nodes.keys()] as [string, string, string];
     // A fixed. B free. C depends on B (uC.x = uB.x).
     model.boundaryConditions.set(
-      ...bc(a, { dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0, [Dof.Rz]: 0 } })
+      ...bc(a, { dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0, [Dof.Ry]: 0 } })
     );
     model.boundaryConditions.set(
       ...bc(c, {
@@ -113,7 +113,7 @@ describe("DofIndex", () => {
     expect(idx.reducedIndexOf(b, Dof.Ux)).toBe(-1);
     expect(idx.uKnown[idx.indexlOf(b, Dof.Ux)]).toBe(10);
     // B's other dofs still free (assigned in ordinal order).
-    expect(idx.reducedIndexOf(b, Dof.Uy)).toBe(2);
+    expect(idx.reducedIndexOf(b, Dof.Uz)).toBe(2);
   });
 
   it("detects dependent cycles", () => {
@@ -151,18 +151,18 @@ describe("DofIndex", () => {
     ]);
     const [a] = [...model.nodes.keys()] as [string];
     model.boundaryConditions.set(
-      ...bc(a, { dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0, [Dof.Rz]: 0 } })
+      ...bc(a, { dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0, [Dof.Ry]: 0 } })
     );
     const idx1 = DofIndex.build(model, 1);
     model.boundaryConditions.set(
-      ...bc(a, { dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0, [Dof.Rz]: 0 } })
+      ...bc(a, { dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0, [Dof.Ry]: 0 } })
     );
     const idx2 = DofIndex.build(model, 2);
     expect(idx2.sameStructure(idx1)).toBe(true);
 
     // Removing one constraint changes the mapping.
     model.boundaryConditions.set(
-      ...bc(a, { dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0 } })
+      ...bc(a, { dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0 } })
     );
     const idx3 = DofIndex.build(model, 3);
     expect(idx3.sameStructure(idx1)).toBe(false);

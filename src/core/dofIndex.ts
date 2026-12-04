@@ -7,7 +7,7 @@ export interface LogicalDof {
   axis: Dof;
 }
 
-const AXES: readonly Dof[] = [Dof.Ux, Dof.Uy, Dof.Rz];
+const AXES: readonly Dof[] = [Dof.Ux, Dof.Uz, Dof.Ry];
 
 export class DofIndex {
   readonly patternVersion: number;

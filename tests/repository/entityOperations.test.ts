@@ -40,6 +40,7 @@ function addMaterialAndCrossection(model: Model): {
   });
   const crossection = new Crossection(model, {
     area: 0.01,
+    height: 0.5,
     Iy: 8.333e-6,
     Iz: 8.333e-6,
   });
@@ -260,6 +261,7 @@ describe("AddCrossectionOperation", () => {
 
     const op = new AddCrossectionOperation({
       area: 0.01,
+      height: 0.5,
       Iy: 8.333e-6,
       Iz: 8.333e-6,
     });
@@ -283,7 +285,12 @@ describe("AddCrossectionOperation", () => {
     const emitted: { added: Map<string, { kind: string; id: string }> }[] = [];
     repo.onChange((c) => emitted.push(c));
 
-    const op = new AddCrossectionOperation({ area: 1, Iy: 1, Iz: 1 });
+    const op = new AddCrossectionOperation({
+      area: 1,
+      height: 1,
+      Iy: 1,
+      Iz: 1,
+    });
     const txn = new Transaction("Add crossection");
     txn.addCommand(op);
     repo.commit(txn);
@@ -300,7 +307,12 @@ describe("UpdateCrossectionOperation", () => {
     const model = new Model();
     const repo = new ModelRepository(model);
 
-    const addOp = new AddCrossectionOperation({ area: 1, Iy: 1, Iz: 1 });
+    const addOp = new AddCrossectionOperation({
+      area: 1,
+      height: 1,
+      Iy: 1,
+      Iz: 1,
+    });
     const addTxn = new Transaction("Add crossection");
     addTxn.addCommand(addOp);
     repo.commit(addTxn);
@@ -308,6 +320,7 @@ describe("UpdateCrossectionOperation", () => {
     const updateOp = new UpdateCrossectionOperation({
       id: addOp.id,
       area: 2,
+      height: 3,
       Iy: 3,
       Iz: 4,
     });
@@ -441,8 +454,8 @@ describe("RemoveLoadCaseOperation", () => {
       nodeID: nodeOp.id,
       loadCaseID: caseOp.id,
       Fx: 1,
-      Fy: 2,
-      Mz: 3,
+      Fz: 2,
+      My: 3,
     });
     const loadTxn = new Transaction("Add load");
     loadTxn.addCommand(loadOp);
@@ -489,8 +502,8 @@ describe("AddLoadOperation", () => {
       nodeID: nodeOp.id,
       loadCaseID: caseOp.id,
       Fx: 10,
-      Fy: 20,
-      Mz: 30,
+      Fz: 20,
+      My: 30,
     });
     const txn = new Transaction("Add load");
     txn.addCommand(op);
@@ -502,8 +515,8 @@ describe("AddLoadOperation", () => {
       nodeID: nodeOp.id,
       loadCaseID: caseOp.id,
       Fx: 10,
-      Fy: 20,
-      Mz: 30,
+      Fz: 20,
+      My: 30,
     });
 
     repo.undo();
@@ -532,7 +545,7 @@ describe("AddLoadOperation", () => {
       elementID: elOp.id,
       loadCaseID: caseOp.id,
       qx: 5,
-      qy: -10,
+      qz: -10,
     });
     const txn = new Transaction("Add uniform load");
     txn.addCommand(op);
@@ -544,7 +557,7 @@ describe("AddLoadOperation", () => {
       elementID: elOp.id,
       loadCaseID: caseOp.id,
       qx: 5,
-      qy: -10,
+      qz: -10,
     });
   });
 
@@ -571,8 +584,8 @@ describe("AddLoadOperation", () => {
         nodeID: "missing",
         loadCaseID: caseOp.id,
         Fx: 0,
-        Fy: 0,
-        Mz: 0,
+        Fz: 0,
+        My: 0,
       })
     );
     repo.commit(txn);
@@ -600,8 +613,8 @@ describe("AddLoadOperation", () => {
         nodeID: nodeOp.id,
         loadCaseID: "missing",
         Fx: 0,
-        Fy: 0,
-        Mz: 0,
+        Fz: 0,
+        My: 0,
       })
     );
     repo.commit(txn);
@@ -632,8 +645,8 @@ describe("UpdateLoadOperation", () => {
       nodeID: nodeOp.id,
       loadCaseID: caseOp.id,
       Fx: 1,
-      Fy: 2,
-      Mz: 3,
+      Fz: 2,
+      My: 3,
     });
     const addTxn = new Transaction("Add load");
     addTxn.addCommand(addOp);
@@ -645,8 +658,8 @@ describe("UpdateLoadOperation", () => {
       nodeID: nodeOp.id,
       loadCaseID: caseOp.id,
       Fx: 10,
-      Fy: 20,
-      Mz: 30,
+      Fz: 20,
+      My: 30,
     });
     const updateTxn = new Transaction("Update load");
     updateTxn.addCommand(updateOp);
@@ -657,8 +670,8 @@ describe("UpdateLoadOperation", () => {
       nodeID: nodeOp.id,
       loadCaseID: caseOp.id,
       Fx: 10,
-      Fy: 20,
-      Mz: 30,
+      Fz: 20,
+      My: 30,
     });
 
     repo.undo();
@@ -667,8 +680,8 @@ describe("UpdateLoadOperation", () => {
       nodeID: nodeOp.id,
       loadCaseID: caseOp.id,
       Fx: 1,
-      Fy: 2,
-      Mz: 3,
+      Fz: 2,
+      My: 3,
     });
 
     repo.redo();
@@ -677,8 +690,8 @@ describe("UpdateLoadOperation", () => {
       nodeID: nodeOp.id,
       loadCaseID: caseOp.id,
       Fx: 10,
-      Fy: 20,
-      Mz: 30,
+      Fz: 20,
+      My: 30,
     });
   });
 
@@ -701,7 +714,7 @@ describe("UpdateLoadOperation", () => {
       elementID: elOp.id,
       loadCaseID: caseOp.id,
       qx: 5,
-      qy: -10,
+      qz: -10,
     });
     const addTxn = new Transaction("Add load");
     addTxn.addCommand(addOp);
@@ -713,7 +726,7 @@ describe("UpdateLoadOperation", () => {
       elementID: elOp.id,
       loadCaseID: caseOp.id,
       qx: 50,
-      qy: -100,
+      qz: -100,
     });
     const updateTxn = new Transaction("Update load");
     updateTxn.addCommand(updateOp);
@@ -724,7 +737,7 @@ describe("UpdateLoadOperation", () => {
       elementID: elOp.id,
       loadCaseID: caseOp.id,
       qx: 50,
-      qy: -100,
+      qz: -100,
     });
 
     repo.undo();
@@ -733,7 +746,7 @@ describe("UpdateLoadOperation", () => {
       elementID: elOp.id,
       loadCaseID: caseOp.id,
       qx: 5,
-      qy: -10,
+      qz: -10,
     });
   });
 });
@@ -759,8 +772,8 @@ describe("RemoveLoadOperation", () => {
       nodeID: nodeOp.id,
       loadCaseID: caseOp.id,
       Fx: 1,
-      Fy: 2,
-      Mz: 3,
+      Fz: 2,
+      My: 3,
     });
     const addTxn = new Transaction("Add load");
     addTxn.addCommand(addOp);
@@ -799,7 +812,7 @@ describe("RemoveElementOperation cascades to element loads", () => {
       elementID: elOp.id,
       loadCaseID: caseOp.id,
       qx: 5,
-      qy: -10,
+      qz: -10,
     });
     const loadTxn = new Transaction("Add load");
     loadTxn.addCommand(loadOp);

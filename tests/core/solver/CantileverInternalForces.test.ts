@@ -20,7 +20,7 @@ import { Dof } from "@arcora/core/types";
  *
  *   N(x) = -(N1 + fe.N) + c(x).N
  *   V(x) = -(V1 + fe.V) + c(x).V
- *   M(x) = (-M1 + fe.M) + (V1 + fe.V) * x - c(x).M
+ *   M(x) = (-M1 + fe.M) - (V1 + fe.V) * x - c(x).M
  *
  * GEOMETRY, TIP_LOAD and SPAN_LOAD below define the problem; every
  * assertion is derived from them, so they can be changed freely.
@@ -34,14 +34,14 @@ const GEOMETRY = {
   bz: 3, // non-horizontal on purpose: proves the test isn't axis-aligned-only
 };
 
-// tip load: any Fx/Fy/Mz combination
-const TIP_LOAD = { Fx: 500, Fy: -2000, Mz: 800 };
+// tip load: any Fx/Fz/My combination
+const TIP_LOAD = { Fx: 500, Fz: -2000, My: 800 };
 
-// span load (local coords): qx/qy, zero allowed
-const SPAN_LOAD = { qx: 150, qy: -600 };
+// span load (local coords): qx/qz, zero allowed
+const SPAN_LOAD = { qx: 150, qz: -600 };
 
 // material / section
-const SECTION = { area: 0.02, Iy: 6e-5, Iz: 6e-5 };
+const SECTION = { area: 0.02, height: 0.5, Iy: 6e-5, Iz: 6e-5 };
 const MATERIAL = { E: 210e9, G: 81e9, alpha: 0, density: 0 };
 
 const N_SAMPLES = 9; // discretization points along the span, incl. both ends
@@ -114,7 +114,7 @@ describe("Solver (bridge): cantilever internal force diagram", () => {
       crossectionID: fx.crossectionID,
     });
     fx.model.elements.set(el.id, el);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]); // fully fixed root -> cantilever
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]); // fully fixed root -> cantilever
 
     const tipLoad = new NodalLoad(fx.model, {
       nodeID: b,
@@ -134,11 +134,11 @@ describe("Solver (bridge): cantilever internal force diagram", () => {
     const res = solver.solve(fx.loadCaseID);
 
     // Rotate the global tip load into the element's local axes.
-    const { Fx, Fy, Mz } = TIP_LOAD;
-    const FxLocal = c * Fx + s * Fy;
-    const FyLocal = -s * Fx + c * Fy;
-    const MzLocal = Mz;
-    const { qx, qy } = SPAN_LOAD;
+    const { Fx, Fz, My } = TIP_LOAD;
+    const FxLocal = c * Fx + s * Fz;
+    const FzLocal = -s * Fx + c * Fz;
+    const MyLocal = My;
+    const { qx, qz } = SPAN_LOAD;
 
     // Solver's recovered member-end force at node 1 (local coords).
     const local = res.elementForces[0]!.local;
@@ -148,7 +148,7 @@ describe("Solver (bridge): cantilever internal force diagram", () => {
 
     // The span load's own contribution, straight from the load object -
     // this is what keeps the recovery generic to whatever ElementLoad(s)
-    // are attached, instead of hand-rolling a qx/qy-specific formula.
+    // are attached, instead of hand-rolling a qx/qz-specific formula.
     const fe = spanLoad.getEquivalentNodalForces();
     const feN = fe[0]!;
     const feV = fe[1]!;
@@ -162,14 +162,15 @@ describe("Solver (bridge): cantilever internal force diagram", () => {
       const contribution = spanLoad.getInternalForceContribution(x);
       const N = -(N1 + feN) + contribution.N;
       const V = -(V1 + feV) + contribution.V;
-      const M = -M1 + feM + (V1 + feV) * x - contribution.M;
+      const M = -M1 + feM - (V1 + feV) * x - contribution.M;
 
-      // closed form: tip load + span load remaining outboard of the cut
+      // closed form: tip load + span load remaining outboard of the cut;
+      // moments about +y (right-hand rule): a +z force at lever d gives -d*Fz
       const remaining = L - x;
       const expectedN = FxLocal + qx * remaining;
-      const expectedV = FyLocal + qy * remaining;
+      const expectedV = FzLocal + qz * remaining;
       const expectedM =
-        FyLocal * remaining + MzLocal + (qy * remaining * remaining) / 2;
+        -FzLocal * remaining + MyLocal - (qz * remaining * remaining) / 2;
 
       expectClose(N, expectedN);
       expectClose(V, expectedV);
@@ -180,17 +181,17 @@ describe("Solver (bridge): cantilever internal force diagram", () => {
     const tipContribution = spanLoad.getInternalForceContribution(L);
     const NTip = -(N1 + feN) + tipContribution.N;
     const VTip = -(V1 + feV) + tipContribution.V;
-    const MTip = -M1 + feM + (V1 + feV) * L - tipContribution.M;
+    const MTip = -M1 + feM - (V1 + feV) * L - tipContribution.M;
     expectClose(NTip, FxLocal);
-    expectClose(VTip, FyLocal);
-    expectClose(MTip, MzLocal);
+    expectClose(VTip, FzLocal);
+    expectClose(MTip, MyLocal);
 
     // reactions (#recoverReactions) must agree with the member-end force
     // rotated back to global (#recoverElementForces)
     const i = solver.dofIndex!;
     const Rx = res.reactions[i.indexlOf(a, Dof.Ux)]!;
-    const Ry = res.reactions[i.indexlOf(a, Dof.Uy)]!;
-    const Rm = res.reactions[i.indexlOf(a, Dof.Rz)]!;
+    const Ry = res.reactions[i.indexlOf(a, Dof.Uz)]!;
+    const Rm = res.reactions[i.indexlOf(a, Dof.Ry)]!;
     expectClose(Rx, c * N1 - s * V1);
     expectClose(Ry, s * N1 + c * V1);
     expectClose(Rm, M1);

@@ -185,11 +185,11 @@ export class Solver {
         throw new Error(`Element ${el.id} references a missing node`);
       }
       elDofs[e * 6 + 0] = o0 * 3 + Dof.Ux;
-      elDofs[e * 6 + 1] = o0 * 3 + Dof.Uy;
-      elDofs[e * 6 + 2] = o0 * 3 + Dof.Rz;
+      elDofs[e * 6 + 1] = o0 * 3 + Dof.Uz;
+      elDofs[e * 6 + 2] = o0 * 3 + Dof.Ry;
       elDofs[e * 6 + 3] = o1 * 3 + Dof.Ux;
-      elDofs[e * 6 + 4] = o1 * 3 + Dof.Uy;
-      elDofs[e * 6 + 5] = o1 * 3 + Dof.Rz;
+      elDofs[e * 6 + 4] = o1 * 3 + Dof.Uz;
+      elDofs[e * 6 + 5] = o1 * 3 + Dof.Ry;
     }
 
     const kePacked = new Float64Array(nElem * 36);
@@ -249,11 +249,11 @@ export class Solver {
         if (!node) continue;
         const o = dof.indexlOf(load.nodeID, Dof.Ux);
         f[o]! += load.Fx;
-        f[o + 1]! += load.Fy;
-        f[o + 2]! += load.Mz;
+        f[o + 1]! += load.Fz;
+        f[o + 2]! += load.My;
         fNodal[o]! += load.Fx;
-        fNodal[o + 1]! += load.Fy;
-        fNodal[o + 2]! += load.Mz;
+        fNodal[o + 1]! += load.Fz;
+        fNodal[o + 2]! += load.My;
       } else if (load instanceof ElementLoad) {
         const el = this.#model.elements.get(load.elementID);
         if (!el) continue;

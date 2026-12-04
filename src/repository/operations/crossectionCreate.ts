@@ -9,6 +9,7 @@ import {
 
 type AddCrossectionOptions = {
   area: number;
+  height: number;
   Iy: number;
   Iz: number;
   id?: string;
@@ -32,6 +33,7 @@ export class AddCrossectionOperation implements IOperation {
     const newCrossection = new Crossection(model, {
       id: this.id,
       area: this.opts.area,
+      height: this.opts.height,
       Iy: this.opts.Iy,
       Iz: this.opts.Iz,
     });

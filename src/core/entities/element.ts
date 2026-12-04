@@ -161,41 +161,20 @@ export class Element {
 
   private computeLocalStiffnessMatrix(E: number, A: number, I: number): Matrix {
     const L = this.#len;
+
+    const a = (A * E) / L;
+    const b = (12 * E * I) / L ** 3;
+    const m = (6 * E * I) / L ** 2;
+    const d = (4 * E * I) / L;
+    const e = (2 * E * I) / L;
+
     const kLocal = new Matrix(6, 6, [
-      [(A * E) / L, 0, 0, (-A * E) / L, 0, 0],
-      [
-        0,
-        (12 * E * I) / L ** 3,
-        (6 * E * I) / L ** 2,
-        0,
-        (-12 * E * I) / L ** 3,
-        (6 * E * I) / L ** 2,
-      ],
-      [
-        0,
-        (6 * E * I) / L ** 2,
-        (4 * E * I) / L,
-        0,
-        (-6 * E * I) / L ** 2,
-        (2 * E * I) / L,
-      ],
-      [(-A * E) / L, 0, 0, (A * E) / L, 0, 0],
-      [
-        0,
-        (-12 * E * I) / L ** 3,
-        (-6 * E * I) / L ** 2,
-        0,
-        (12 * E * I) / L ** 3,
-        (-6 * E * I) / L ** 2,
-      ],
-      [
-        0,
-        (6 * E * I) / L ** 2,
-        (2 * E * I) / L,
-        0,
-        (-6 * E * I) / L ** 2,
-        (4 * E * I) / L,
-      ],
+      [a, 0, 0, -a, 0, 0], // u1
+      [0, b, -m, 0, -b, -m], // w1
+      [0, -m, d, 0, m, e], // theta1
+      [-a, 0, 0, a, 0, 0], // u2
+      [0, -b, m, 0, b, m], // w2
+      [0, -m, e, 0, m, d], // theta2
     ]);
     return kLocal;
   }

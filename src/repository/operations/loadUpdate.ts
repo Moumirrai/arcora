@@ -37,36 +37,36 @@ export class UpdateLoadOperation implements IOperation {
       case "nodal": {
         const nodal = load as NodalLoad;
         nodal.Fx = data.Fx;
-        nodal.Fy = data.Fy;
-        nodal.Mz = data.Mz;
+        nodal.Fz = data.Fz;
+        nodal.My = data.My;
         break;
       }
       case "uniform": {
         const uniform = load as UniformLoad;
         uniform.qx = data.qx;
-        uniform.qy = data.qy;
+        uniform.qz = data.qz;
         break;
       }
       case "trapezoidal": {
         const trapezoidal = load as TrapezoidalLoad;
         trapezoidal.q1x = data.q1x;
-        trapezoidal.q1y = data.q1y;
+        trapezoidal.q1z = data.q1z;
         trapezoidal.q2x = data.q2x;
-        trapezoidal.q2y = data.q2y;
+        trapezoidal.q2z = data.q2z;
         break;
       }
       case "pointOnSpan": {
         const point = load as PointLoadOnSpan;
         point.position = data.position;
         point.Fx = data.Fx;
-        point.Fy = data.Fy;
-        point.Mz = data.Mz;
+        point.Fz = data.Fz;
+        point.My = data.My;
         break;
       }
       case "thermal": {
         const thermal = load as ThermalLoad;
-        thermal.deltaT = data.deltaT;
-        thermal.deltaTGradient = data.deltaTGradient;
+        thermal.deltaTtop = data.deltaTtop;
+        thermal.deltaTbottom = data.deltaTbottom;
         break;
       }
     }

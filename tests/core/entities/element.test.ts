@@ -28,6 +28,7 @@ describe("Element class", () => {
   });
   const crossection = new Crossection(model, {
     area: 0.01,
+    height: 0.5,
     Iy: 8.333e-6,
     Iz: 8.333e-6,
   });
@@ -95,7 +96,7 @@ describe("Element class", () => {
     expect(k.at(0, 0)).toBeCloseTo(420000000);
     expect(k.at(0, 3)).toBeCloseTo(-420000000);
     expect(k.at(1, 1)).toBeCloseTo(167993.28);
-    expect(k.at(1, 2)).toBeCloseTo(419983.2);
+    expect(k.at(1, 2)).toBeCloseTo(-419983.2);
     expect(k.at(2, 2)).toBeCloseTo(1399944);
     expect(k.at(3, 3)).toBeCloseTo(420000000);
     expect(k.at(4, 4)).toBeCloseTo(167993.28);
@@ -205,7 +206,7 @@ describe("Element class", () => {
     // Transverse block: 3EI/L³, 3EI/L², 3EI/L (propped cantilever)
     expect(k.at(1, 1)).toBeCloseTo((3 * 210e9 * 8.333e-6) / 125);
     expect(k.at(1, 4)).toBeCloseTo((-3 * 210e9 * 8.333e-6) / 125);
-    expect(k.at(4, 5)).toBeCloseTo((-3 * 210e9 * 8.333e-6) / 25);
+    expect(k.at(4, 5)).toBeCloseTo((3 * 210e9 * 8.333e-6) / 25);
     expect(k.at(5, 5)).toBeCloseTo((3 * 210e9 * 8.333e-6) / 5);
   });
 
@@ -227,7 +228,7 @@ describe("Element class", () => {
     }
     expect(k.at(1, 1)).toBeCloseTo((3 * 210e9 * 8.333e-6) / 125);
     expect(k.at(4, 1)).toBeCloseTo((-3 * 210e9 * 8.333e-6) / 125);
-    expect(k.at(1, 2)).toBeCloseTo((3 * 210e9 * 8.333e-6) / 25);
+    expect(k.at(1, 2)).toBeCloseTo((-3 * 210e9 * 8.333e-6) / 25);
     expect(k.at(2, 2)).toBeCloseTo((3 * 210e9 * 8.333e-6) / 5);
   });
 
@@ -280,15 +281,15 @@ describe("Element class", () => {
       hinges: [true, false],
     });
     element.updateCache();
-    // uniform transverse load qy=1
+    // uniform transverse load qz=1 (fixed-end forces in the new convention)
     const f = element.condenseLocalForces(
-      new Float64Array([0, 5 / 2, 25 / 12, 0, 5 / 2, -25 / 12])
+      new Float64Array([0, 5 / 2, -25 / 12, 0, 5 / 2, 25 / 12])
     );
     expect(f[0]).toBeCloseTo(0);
     expect(f[1]).toBeCloseTo((3 * 5) / 8);
     expect(f[2]).toBeCloseTo(0);
     expect(f[4]).toBeCloseTo((5 * 5) / 8);
-    expect(f[5]).toBeCloseTo(-25 / 8);
+    expect(f[5]).toBeCloseTo(25 / 8);
   });
 
   it("handles zero-length element (nodes at same position)", () => {

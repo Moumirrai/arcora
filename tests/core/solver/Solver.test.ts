@@ -30,7 +30,12 @@ function fixture(): Fixture {
     density: 0,
   });
   model.materials.set(material.id, material);
-  const xs = new Crossection(model, { area: 0.1, Iy: 1e-4, Iz: 1e-4 });
+  const xs = new Crossection(model, {
+    area: 0.1,
+    height: 0.5,
+    Iy: 1e-4,
+    Iz: 1e-4,
+  });
   model.crossections.set(xs.id, xs);
   const lc = new LoadCase(model, {
     name: "LC1",
@@ -73,14 +78,14 @@ function addElement(
 function addLoad(
   fx: Fixture,
   nodeId: string,
-  forces: { Fx?: number; Fy?: number; Mz?: number }
+  forces: { Fx?: number; Fz?: number; My?: number }
 ): void {
   const load = new NodalLoad(fx.model, {
     nodeID: nodeId,
     loadCaseID: fx.loadCaseID,
     Fx: forces.Fx ?? 0,
-    Fy: forces.Fy ?? 0,
-    Mz: forces.Mz ?? 0,
+    Fz: forces.Fz ?? 0,
+    My: forces.My ?? 0,
   });
   fx.model.loads.set(load.id, load);
 }
@@ -102,20 +107,24 @@ describe("Solver (bridge)", () => {
     const a = addNode(fx, 0, 0);
     const b = addNode(fx, 3, 0);
     addElement(fx, a, b);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
-    addLoad(fx, b, { Fy: 1000 });
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]);
+    addLoad(fx, b, { Fz: 1000 });
 
     const solver = new Solver(fx.model);
     const res = solver.solve(fx.loadCaseID);
 
-    const v = res.displacements[solver.dofIndex!.indexlOf(b, Dof.Uy)]!;
+    const v = res.displacements[solver.dofIndex!.indexlOf(b, Dof.Uz)]!;
     const L = 3;
     const expectV = (1000 * L ** 3) / (3 * fx.E * fx.I);
     expect(v).toBeCloseTo(expectV, 8);
+    // right-hand rule: downward tip load rotates the tip clockwise = negative Ry
+    expect(
+      res.displacements[solver.dofIndex!.indexlOf(b, Dof.Ry)]!
+    ).toBeCloseTo((-1000 * L ** 2) / (2 * fx.E * fx.I), 8);
     // reactions balance the applied load
     expect(
-      res.reactions[solver.dofIndex!.indexlOf(a, Dof.Uy)]! +
-        res.reactions[solver.dofIndex!.indexlOf(b, Dof.Uy)]! +
+      res.reactions[solver.dofIndex!.indexlOf(a, Dof.Uz)]! +
+        res.reactions[solver.dofIndex!.indexlOf(b, Dof.Uz)]! +
         1000
     ).toBeCloseTo(0, 6);
   });
@@ -127,21 +136,21 @@ describe("Solver (bridge)", () => {
     const b = addNode(fx, 10, 0);
     addElement(fx, a, m);
     addElement(fx, m, b);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy]);
-    fixNode(fx, b, [Dof.Uy]);
-    addLoad(fx, m, { Fy: 2000 });
+    fixNode(fx, a, [Dof.Ux, Dof.Uz]);
+    fixNode(fx, b, [Dof.Uz]);
+    addLoad(fx, m, { Fz: 2000 });
 
     const solver = new Solver(fx.model);
     const res = solver.solve(fx.loadCaseID);
-    const v = res.displacements[solver.dofIndex!.indexlOf(m, Dof.Uy)]!;
+    const v = res.displacements[solver.dofIndex!.indexlOf(m, Dof.Uz)]!;
     const L = 10;
     const expectV = (2000 * L ** 3) / (48 * fx.E * fx.I);
     expect(v).toBeCloseTo(expectV, 6);
-    // reactions: load is upward (+2000), supports push down with 1000 each
-    const up = res.reactions[solver.dofIndex!.indexlOf(a, Dof.Uy)]!;
-    const down = res.reactions[solver.dofIndex!.indexlOf(b, Dof.Uy)]!;
-    expect(up).toBeCloseTo(-1000, 4);
-    expect(down).toBeCloseTo(-1000, 4);
+    // reactions: +2000 is downward (+z), so each support pushes up with -1000
+    const ra = res.reactions[solver.dofIndex!.indexlOf(a, Dof.Uz)]!;
+    const rb = res.reactions[solver.dofIndex!.indexlOf(b, Dof.Uz)]!;
+    expect(ra).toBeCloseTo(-1000, 4);
+    expect(rb).toBeCloseTo(-1000, 4);
   });
 
   it("hinge: moment release on one member at a joint (stable)", () => {
@@ -151,9 +160,9 @@ describe("Solver (bridge)", () => {
     const c = addNode(fx, 8, 0);
     addElement(fx, a, b);
     addElement(fx, b, c);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
-    fixNode(fx, c, [Dof.Ux, Dof.Uy, Dof.Rz]);
-    addLoad(fx, b, { Fy: 800 });
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]);
+    fixNode(fx, c, [Dof.Ux, Dof.Uz, Dof.Ry]);
+    addLoad(fx, b, { Fz: 800 });
 
     // Continuous joint: moment flows through B (M_AB@B != 0).
     const solver = new Solver(fx.model);
@@ -176,8 +185,8 @@ describe("Solver (bridge)", () => {
     expect(rh.elementForces[1]!.local[2]).toBeCloseTo(0, 5);
 
     // The continuous joint is stiffer: hinged model deflects more.
-    const vC = rc2.displacements[solver.dofIndex!.indexlOf(b, Dof.Uy)]!;
-    const vH = rh.displacements[solver.dofIndex!.indexlOf(b, Dof.Uy)]!;
+    const vC = rc2.displacements[solver.dofIndex!.indexlOf(b, Dof.Uz)]!;
+    const vH = rh.displacements[solver.dofIndex!.indexlOf(b, Dof.Uz)]!;
     expect(Math.abs(vH)).toBeGreaterThan(Math.abs(vC));
   });
 
@@ -186,19 +195,19 @@ describe("Solver (bridge)", () => {
     const a = addNode(fx, 0, 0);
     const b = addNode(fx, 3, 0);
     addElement(fx, a, b);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
-    addLoad(fx, b, { Fy: 1000 });
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]);
+    addLoad(fx, b, { Fz: 1000 });
 
     const solver = new Solver(fx.model);
     const r1 = solver.solve(fx.loadCaseID);
     expect(r1.patternVersion).toBe(1);
 
-    const v1 = r1.displacements[solver.dofIndex!.indexlOf(b, Dof.Uy)]!;
+    const v1 = r1.displacements[solver.dofIndex!.indexlOf(b, Dof.Uz)]!;
     const load = [...fx.model.loads.values()][0]!;
-    (load as NodalLoad).Fy = 2000;
+    (load as NodalLoad).Fz = 2000;
     const r2 = solver.solve(fx.loadCaseID);
     expect(r2.patternVersion).toBe(1); // no pattern rebuild
-    const v2 = r2.displacements[solver.dofIndex!.indexlOf(b, Dof.Uy)]!;
+    const v2 = r2.displacements[solver.dofIndex!.indexlOf(b, Dof.Uz)]!;
     expect(v2).toBeCloseTo(2 * v1, 10);
   });
 
@@ -207,19 +216,19 @@ describe("Solver (bridge)", () => {
     const a = addNode(fx, 0, 0);
     const b = addNode(fx, 3, 0);
     addElement(fx, a, b);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
-    addLoad(fx, b, { Fy: 1000 });
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]);
+    addLoad(fx, b, { Fz: 1000 });
 
     const solver = new Solver(fx.model);
     const r1 = solver.solve(fx.loadCaseID);
-    const v1 = r1.displacements[solver.dofIndex!.indexlOf(b, Dof.Uy)]!;
+    const v1 = r1.displacements[solver.dofIndex!.indexlOf(b, Dof.Uz)]!;
     expect(r1.patternVersion).toBe(1);
 
     const material = [...fx.model.materials.values()][0]!;
     (material as Material).E = fx.E / 2;
     const r2 = solver.solve(fx.loadCaseID);
     expect(r2.patternVersion).toBe(1); // value change only
-    const v2 = r2.displacements[solver.dofIndex!.indexlOf(b, Dof.Uy)]!;
+    const v2 = r2.displacements[solver.dofIndex!.indexlOf(b, Dof.Uz)]!;
     expect(v2).toBeCloseTo(2 * v1, 10);
   });
 
@@ -228,8 +237,8 @@ describe("Solver (bridge)", () => {
     const a = addNode(fx, 0, 0);
     const b = addNode(fx, 3, 0);
     addElement(fx, a, b);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
-    addLoad(fx, b, { Fy: 1000 });
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]);
+    addLoad(fx, b, { Fz: 1000 });
 
     const solver = new Solver(fx.model);
     solver.solve(fx.loadCaseID); // warm up the pattern before the drag
@@ -237,7 +246,7 @@ describe("Solver (bridge)", () => {
     nodeB.pos = { x: 6, z: 0 }; // drag node B
     const r2 = solver.solve(fx.loadCaseID);
     expect(r2.patternVersion).toBe(1);
-    const v2 = r2.displacements[solver.dofIndex!.indexlOf(b, Dof.Uy)]!;
+    const v2 = r2.displacements[solver.dofIndex!.indexlOf(b, Dof.Uz)]!;
     const L = 6;
     expect(v2).toBeCloseTo((1000 * L ** 3) / (3 * fx.E * fx.I), 8);
   });
@@ -249,7 +258,7 @@ describe("Solver (bridge)", () => {
     const a = addNode(fx, 0, 0);
     const b = addNode(fx, 0, 3); // vertical column
     addElement(fx, a, b);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]);
     addLoad(fx, b, { Fx: 1000 });
 
     const solver = new Solver(fx.model);
@@ -273,8 +282,8 @@ describe("Solver (bridge)", () => {
     const a = addNode(fx, 0, 0);
     const b = addNode(fx, 3, 0);
     addElement(fx, a, b);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
-    addLoad(fx, b, { Fy: 1000 });
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]);
+    addLoad(fx, b, { Fz: 1000 });
 
     const solver = new Solver(fx.model);
     const r1 = solver.solve(fx.loadCaseID);
@@ -292,20 +301,20 @@ describe("Solver (bridge)", () => {
     const b = addNode(fx, 6, 0);
     addElement(fx, a, b);
     // Fully fixed A + roller B: propped cantilever (stable).
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
-    fixNode(fx, b, [Dof.Uy]);
-    addLoad(fx, b, { Fy: 1000 });
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]);
+    fixNode(fx, b, [Dof.Uz]);
+    addLoad(fx, b, { Fz: 1000 });
 
     const solver = new Solver(fx.model);
     const r1 = solver.solve(fx.loadCaseID);
     expect(r1.patternVersion).toBe(1);
-    expect(r1.nRed).toBe(2); // B.Ux, B.Rz
+    expect(r1.nRed).toBe(2); // B.Ux, B.Ry
 
     // Release A's rotation -> A becomes a pin, nRed grows to 3.
     fx.model.boundaryConditions.set(a, {
       nodeId: a,
       rotation: 0,
-      dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0 },
+      dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0 },
     });
     const r2 = solver.solve(fx.loadCaseID);
     expect(r2.patternVersion).toBe(2);
@@ -323,8 +332,8 @@ describe("Solver (bridge)", () => {
     addElement(fx, b, c); // beam
     addElement(fx, c, d); // column
     addElement(fx, b, d); // diagonal
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
-    fixNode(fx, d, [Dof.Ux, Dof.Uy, Dof.Rz]);
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]);
+    fixNode(fx, d, [Dof.Ux, Dof.Uz, Dof.Ry]);
     addLoad(fx, b, { Fx: 5000 });
 
     const solver = new Solver(fx.model);
@@ -333,11 +342,11 @@ describe("Solver (bridge)", () => {
     const i = solver.dofIndex!;
 
     expect(u[i.indexlOf(b, Dof.Ux)]).toBeCloseTo(5.733933065546e-6, 9);
-    expect(u[i.indexlOf(b, Dof.Uy)]).toBeCloseTo(1.498339429777e-6, 9);
-    expect(u[i.indexlOf(b, Dof.Rz)]).toBeCloseTo(-7.728414659709e-7, 9);
+    expect(u[i.indexlOf(b, Dof.Uz)]).toBeCloseTo(1.498339429777e-6, 9);
+    expect(u[i.indexlOf(b, Dof.Ry)]).toBeCloseTo(7.728414659709e-7, 9);
     expect(u[i.indexlOf(c, Dof.Ux)]).toBeCloseTo(5.732732951227e-6, 9);
-    expect(u[i.indexlOf(c, Dof.Rz)]).toBeCloseTo(-7.107966640951e-7, 9);
-    expect(u[i.indexlOf(c, Dof.Uy)]).toBeCloseTo(-9.838636989073e-10, 9);
+    expect(u[i.indexlOf(c, Dof.Ry)]).toBeCloseTo(7.107966640951e-7, 9);
+    expect(u[i.indexlOf(c, Dof.Uz)]).toBeCloseTo(-9.838636989073e-10, 9);
 
     // Global equilibrium: sum of reactions = -applied load.
     let sumFx = 0;
@@ -357,22 +366,22 @@ describe("Solver (bridge)", () => {
     const b = addNode(fx, 10, 0);
     const el1 = addElement(fx, a, m);
     const el2 = addElement(fx, m, b);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy]);
-    fixNode(fx, b, [Dof.Uy]);
-    const q = -5000; // downward
+    fixNode(fx, a, [Dof.Ux, Dof.Uz]);
+    fixNode(fx, b, [Dof.Uz]);
+    const q = -5000; // upward (negative qz: +z points down)
     for (const elId of [el1, el2]) {
       const load = new UniformLoad(fx.model, {
         elementID: elId,
         loadCaseID: fx.loadCaseID,
         qx: 0,
-        qy: q,
+        qz: q,
       });
       fx.model.loads.set(load.id, load);
     }
 
     const solver = new Solver(fx.model);
     const res = solver.solve(fx.loadCaseID);
-    const v = res.displacements[solver.dofIndex!.indexlOf(m, Dof.Uy)]!;
+    const v = res.displacements[solver.dofIndex!.indexlOf(m, Dof.Uz)]!;
     const L = 10;
     const expectV = (5 * Math.abs(q) * L ** 4) / (384 * fx.E * fx.I);
     expect(v).toBeCloseTo(-expectV, 5);
@@ -384,9 +393,9 @@ describe("Solver (bridge)", () => {
       2
     );
 
-    // Reactions: wL/2 each (load downward -> reactions upward +wL/2).
-    const ra = res.reactions[solver.dofIndex!.indexlOf(a, Dof.Uy)]!;
-    const rb = res.reactions[solver.dofIndex!.indexlOf(b, Dof.Uy)]!;
+    // Reactions: wL/2 each (load upward -> reactions downward, +wL/2 in +z).
+    const ra = res.reactions[solver.dofIndex!.indexlOf(a, Dof.Uz)]!;
+    const rb = res.reactions[solver.dofIndex!.indexlOf(b, Dof.Uz)]!;
     expect(ra).toBeCloseTo((Math.abs(q) * L) / 2, 3);
     expect(rb).toBeCloseTo((Math.abs(q) * L) / 2, 3);
   });
@@ -397,16 +406,16 @@ describe("Solver (bridge)", () => {
     const b = addNode(fx, 3, 0);
     const c = addNode(fx, 6, 0); // slave, no element
     addElement(fx, a, b);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
-    addLoad(fx, b, { Fy: 1000 });
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]);
+    addLoad(fx, b, { Fz: 1000 });
     // Rigid link: uC = uB (all three axes).
     fx.model.boundaryConditions.set(c, {
       nodeId: c,
       rotation: 0,
       dependent: {
         [Dof.Ux]: { masters: [{ nodeId: b, dof: Dof.Ux, coefficient: 1 }] },
-        [Dof.Uy]: { masters: [{ nodeId: b, dof: Dof.Uy, coefficient: 1 }] },
-        [Dof.Rz]: { masters: [{ nodeId: b, dof: Dof.Rz, coefficient: 1 }] },
+        [Dof.Uz]: { masters: [{ nodeId: b, dof: Dof.Uz, coefficient: 1 }] },
+        [Dof.Ry]: { masters: [{ nodeId: b, dof: Dof.Ry, coefficient: 1 }] },
       },
     });
 
@@ -414,14 +423,14 @@ describe("Solver (bridge)", () => {
     const res = solver.solve(fx.loadCaseID);
     const i = solver.dofIndex!;
     expect(res.nRed).toBe(3); // only B is free
-    for (const axis of [Dof.Ux, Dof.Uy, Dof.Rz]) {
+    for (const axis of [Dof.Ux, Dof.Uz, Dof.Ry]) {
       expect(res.displacements[i.indexlOf(c, axis)]).toBeCloseTo(
         res.displacements[i.indexlOf(b, axis)]!,
         12
       );
     }
     // B still deflects as the cantilever tip.
-    expect(res.displacements[i.indexlOf(b, Dof.Uy)]!).toBeCloseTo(
+    expect(res.displacements[i.indexlOf(b, Dof.Uz)]!).toBeCloseTo(
       (1000 * 3 ** 3) / (3 * fx.E * fx.I),
       8
     );
@@ -434,8 +443,8 @@ describe("Solver (solve event)", () => {
     const a = addNode(fx, 0, 0);
     const b = addNode(fx, 3, 0);
     addElement(fx, a, b);
-    fixNode(fx, a, [Dof.Ux, Dof.Uy, Dof.Rz]);
-    addLoad(fx, b, { Fy: 1000 });
+    fixNode(fx, a, [Dof.Ux, Dof.Uz, Dof.Ry]);
+    addLoad(fx, b, { Fz: 1000 });
     return { fx, b };
   }
 
@@ -464,7 +473,7 @@ describe("Solver (solve event)", () => {
 
     expect(latest).toBeNull();
     expect(solver.lastResult).toBeNull();
-    expect(solver.displacementOf(b, Dof.Uy)).toBeNull();
+    expect(solver.displacementOf(b, Dof.Uz)).toBeNull();
   });
 
   it("unsubscribing stops delivery", () => {

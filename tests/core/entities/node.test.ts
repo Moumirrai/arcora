@@ -52,7 +52,7 @@ describe("Node class", () => {
   });
 
   it("toData includes optional fields when present and omits when absent", () => {
-    const initialDisplacement: Displacement = { u: 0.1, v: 0.2 };
+    const initialDisplacement: Displacement = { ux: 0.1, uz: 0.2 };
     const node = new Node(modelMock, {
       coords: { x: 3, z: 4 },
       id: "id-1",
@@ -79,7 +79,7 @@ describe("Node class", () => {
   });
 
   it("toData serializes and deserializes correctly", () => {
-    const initDisp: Displacement = { u: 1, v: 2 };
+    const initDisp: Displacement = { ux: 1, uz: 2 };
     const node = new Node(modelMock, {
       coords: { x: 3, z: 4 },
       prescribedDisplacement: initDisp,

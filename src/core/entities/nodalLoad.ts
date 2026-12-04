@@ -6,8 +6,8 @@ export interface NodalLoadData {
   nodeID: string;
   loadCaseID: string;
   Fx: number; //force in global x direction
-  Fy: number; //force in global y direction
-  Mz: number; //moment about global z axis
+  Fz: number; //force in global z direction (positive downward)
+  My: number; //moment about global y axis (positive counterclockwise)
 }
 
 export type NodalLoadDataPartial = WithOptional<NodalLoadData, "id">;
@@ -18,8 +18,8 @@ export class NodalLoad {
   public readonly loadCaseID: string;
 
   #Fx: number;
-  #Fy: number;
-  #Mz: number;
+  #Fz: number;
+  #My: number;
 
   #model: Model;
   #dirty = false;
@@ -30,8 +30,8 @@ export class NodalLoad {
     this.nodeID = data.nodeID;
     this.loadCaseID = data.loadCaseID;
     this.#Fx = data.Fx;
-    this.#Fy = data.Fy;
-    this.#Mz = data.Mz;
+    this.#Fz = data.Fz;
+    this.#My = data.My;
   }
 
   get Fx(): number {
@@ -44,22 +44,22 @@ export class NodalLoad {
     this.#model.dirty = true;
   }
 
-  get Fy(): number {
-    return this.#Fy;
+  get Fz(): number {
+    return this.#Fz;
   }
 
-  set Fy(value: number) {
-    this.#Fy = value;
+  set Fz(value: number) {
+    this.#Fz = value;
     this.#dirty = true;
     this.#model.dirty = true;
   }
 
-  get Mz(): number {
-    return this.#Mz;
+  get My(): number {
+    return this.#My;
   }
 
-  set Mz(value: number) {
-    this.#Mz = value;
+  set My(value: number) {
+    this.#My = value;
     this.#dirty = true;
     this.#model.dirty = true;
   }
@@ -78,8 +78,8 @@ export class NodalLoad {
       nodeID: this.nodeID,
       loadCaseID: this.loadCaseID,
       Fx: this.#Fx,
-      Fy: this.#Fy,
-      Mz: this.#Mz,
+      Fz: this.#Fz,
+      My: this.#My,
     };
   }
 }

@@ -9,8 +9,8 @@ import {
 export interface PointLoadOnSpanData extends ElementLoadData {
   position: number; //normalized position along element (0..1), 0 = node 1
   Fx: number; //force in local x (axial)
-  Fy: number; //force in local y (transverse)
-  Mz: number; //concentrated couple about local z
+  Fz: number; //force in local z (transverse)
+  My: number; //concentrated couple about local y
 }
 
 export type PointLoadOnSpanDataPartial = WithOptional<
@@ -21,15 +21,15 @@ export type PointLoadOnSpanDataPartial = WithOptional<
 export class PointLoadOnSpan extends ElementLoad {
   #position: number;
   #Fx: number;
-  #Fy: number;
-  #Mz: number;
+  #Fz: number;
+  #My: number;
 
   constructor(model: Model, data: PointLoadOnSpanDataPartial) {
     super(model, data);
     this.#position = data.position;
     this.#Fx = data.Fx;
-    this.#Fy = data.Fy;
-    this.#Mz = data.Mz;
+    this.#Fz = data.Fz;
+    this.#My = data.My;
   }
 
   get position(): number {
@@ -50,21 +50,21 @@ export class PointLoadOnSpan extends ElementLoad {
     this.markDirty();
   }
 
-  get Fy(): number {
-    return this.#Fy;
+  get Fz(): number {
+    return this.#Fz;
   }
 
-  set Fy(value: number) {
-    this.#Fy = value;
+  set Fz(value: number) {
+    this.#Fz = value;
     this.markDirty();
   }
 
-  get Mz(): number {
-    return this.#Mz;
+  get My(): number {
+    return this.#My;
   }
 
-  set Mz(value: number) {
-    this.#Mz = value;
+  set My(value: number) {
+    this.#My = value;
     this.markDirty();
   }
 
@@ -78,15 +78,15 @@ export class PointLoadOnSpan extends ElementLoad {
     f[3] = this.#Fx * r;
 
     const b = L - a;
-    f[1] = (this.#Fy * b * b * (L + 2 * a)) / L ** 3;
-    f[4] = (this.#Fy * a * a * (3 * L - 2 * a)) / L ** 3;
-    f[2] = (this.#Fy * a * b * b) / L ** 2;
-    f[5] = (-this.#Fy * a * a * b) / L ** 2;
+    f[1] = (this.#Fz * b * b * (L + 2 * a)) / L ** 3;
+    f[4] = (this.#Fz * a * a * (3 * L - 2 * a)) / L ** 3;
+    f[2] = (-this.#Fz * a * b * b) / L ** 2;
+    f[5] = (this.#Fz * a * a * b) / L ** 2;
 
-    f[1] += (this.#Mz * (-6 * a * b)) / L ** 3;
-    f[2] += this.#Mz * (1 - 4 * r + 3 * r ** 2);
-    f[4] += (this.#Mz * (6 * a * b)) / L ** 3;
-    f[5] += this.#Mz * (-2 * r + 3 * r ** 2);
+    f[1] += (this.#My * (6 * a * b)) / L ** 3;
+    f[2] += this.#My * (1 - 4 * r + 3 * r ** 2);
+    f[4] += (this.#My * (-6 * a * b)) / L ** 3;
+    f[5] += this.#My * (-2 * r + 3 * r ** 2);
 
     return f;
   }
@@ -110,8 +110,8 @@ export class PointLoadOnSpan extends ElementLoad {
 
     return {
       N: N1e - this.#Fx * atOrPast,
-      V: V1e - this.#Fy * atOrPast,
-      M: M1e + V1e * x - this.#Fy * (x - a) * atOrPast - this.#Mz * atOrPast,
+      V: V1e - this.#Fz * atOrPast,
+      M: M1e - V1e * x + this.#Fz * (x - a) * atOrPast - this.#My * atOrPast,
     };
   }
 
@@ -120,8 +120,8 @@ export class PointLoadOnSpan extends ElementLoad {
       ...super.toData(),
       position: this.#position,
       Fx: this.#Fx,
-      Fy: this.#Fy,
-      Mz: this.#Mz,
+      Fz: this.#Fz,
+      My: this.#My,
     };
   }
 }

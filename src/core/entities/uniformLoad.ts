@@ -8,19 +8,19 @@ import {
 
 export interface UniformLoadData extends ElementLoadData {
   qx: number; //distributed axial load in local x (force / length)
-  qy: number; //distributed transverse load in local y (force / length)
+  qz: number; //distributed transverse load in local z (force / length)
 }
 
 export type UniformLoadDataPartial = WithOptional<UniformLoadData, "id">;
 
 export class UniformLoad extends ElementLoad {
   #qx: number;
-  #qy: number;
+  #qz: number;
 
   constructor(model: Model, data: UniformLoadDataPartial) {
     super(model, data);
     this.#qx = data.qx;
-    this.#qy = data.qy;
+    this.#qz = data.qz;
   }
 
   get qx(): number {
@@ -32,12 +32,12 @@ export class UniformLoad extends ElementLoad {
     this.markDirty();
   }
 
-  get qy(): number {
-    return this.#qy;
+  get qz(): number {
+    return this.#qz;
   }
 
-  set qy(value: number) {
-    this.#qy = value;
+  set qz(value: number) {
+    this.#qz = value;
     this.markDirty();
   }
 
@@ -45,11 +45,11 @@ export class UniformLoad extends ElementLoad {
     const L = this.element.length;
     const f = new Float64Array([
       (this.#qx * L) / 2,
-      (this.#qy * L) / 2,
-      (this.#qy * L * L) / 12,
+      (this.#qz * L) / 2,
+      (-this.#qz * L * L) / 12,
       (this.#qx * L) / 2,
-      (this.#qy * L) / 2,
-      (-this.#qy * L * L) / 12,
+      (this.#qz * L) / 2,
+      (this.#qz * L * L) / 12,
     ]);
     return this.element.condenseLocalForces(f);
   }
@@ -59,11 +59,11 @@ export class UniformLoad extends ElementLoad {
     const f = this.element.condenseLocalForces(
       new Float64Array([
         (this.#qx * L) / 2,
-        (this.#qy * L) / 2,
-        (this.#qy * L * L) / 12,
+        (this.#qz * L) / 2,
+        (-this.#qz * L * L) / 12,
         (this.#qx * L) / 2,
-        (this.#qy * L) / 2,
-        (-this.#qy * L * L) / 12,
+        (this.#qz * L) / 2,
+        (this.#qz * L * L) / 12,
       ])
     );
     const N1e = f[0]!;
@@ -71,12 +71,12 @@ export class UniformLoad extends ElementLoad {
     const M1e = f[2]!;
     return {
       N: N1e - this.#qx * x,
-      V: V1e - this.#qy * x,
-      M: M1e + V1e * x - (this.#qy * x * x) / 2,
+      V: V1e - this.#qz * x,
+      M: M1e - V1e * x + (this.#qz * x * x) / 2,
     };
   }
 
   override toData(): UniformLoadData {
-    return { ...super.toData(), qx: this.#qx, qy: this.#qy };
+    return { ...super.toData(), qx: this.#qx, qz: this.#qz };
   }
 }

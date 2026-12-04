@@ -26,7 +26,7 @@ describe("AddBoundaryConditionOperation", () => {
 
     const op = new AddBoundaryConditionOperation({
       nodeId: node.id,
-      dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0, [Dof.Rz]: 0 },
+      dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0, [Dof.Ry]: 0 },
     });
     const txn = new Transaction("Add BC");
     txn.addCommand(op);
@@ -35,8 +35,8 @@ describe("AddBoundaryConditionOperation", () => {
     expect(model.boundaryConditions.size).toBe(1);
     expect(model.boundaryConditions.get(node.id)?.dirichlet).toEqual({
       [Dof.Ux]: 0,
-      [Dof.Uy]: 0,
-      [Dof.Rz]: 0,
+      [Dof.Uz]: 0,
+      [Dof.Ry]: 0,
     });
     expect(model.boundaryConditions.get(node.id)?.rotation).toBe(0);
 
@@ -57,7 +57,7 @@ describe("AddBoundaryConditionOperation", () => {
 
     const op = new AddBoundaryConditionOperation({
       nodeId: node.id,
-      spring: { [Dof.Uy]: { stiffness: 1e6 } },
+      spring: { [Dof.Uz]: { stiffness: 1e6 } },
     });
     const txn = new Transaction("Add BC");
     txn.addCommand(op);
@@ -108,7 +108,7 @@ describe("AddBoundaryConditionOperation", () => {
     txn.addCommand(
       new AddBoundaryConditionOperation({
         nodeId: node.id,
-        dirichlet: { [Dof.Uy]: 0 },
+        dirichlet: { [Dof.Uz]: 0 },
       })
     );
     repo.commit(txn);
@@ -137,8 +137,8 @@ describe("UpdateBoundaryConditionOperation", () => {
     const newData: BCData = {
       nodeId: node.id,
       rotation: 15,
-      dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0 },
-      spring: { [Dof.Rz]: { stiffness: 500 } },
+      dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0 },
+      spring: { [Dof.Ry]: { stiffness: 500 } },
     };
     const updateOp = new UpdateBoundaryConditionOperation(newData);
     const updateTxn = new Transaction("Update BC");
@@ -148,8 +148,8 @@ describe("UpdateBoundaryConditionOperation", () => {
     expect(model.boundaryConditions.get(node.id)).toEqual({
       nodeId: node.id,
       rotation: 15,
-      dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0 },
-      spring: { [Dof.Rz]: { stiffness: 500 } },
+      dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0 },
+      spring: { [Dof.Ry]: { stiffness: 500 } },
     });
 
     repo.undo();
@@ -193,7 +193,7 @@ describe("RemoveBoundaryConditionOperation", () => {
 
     const addOp = new AddBoundaryConditionOperation({
       nodeId: node.id,
-      dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0 },
+      dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0 },
     });
     const addTxn = new Transaction("Add BC");
     addTxn.addCommand(addOp);
@@ -209,7 +209,7 @@ describe("RemoveBoundaryConditionOperation", () => {
     expect(model.boundaryConditions.size).toBe(1);
     expect(model.boundaryConditions.get(node.id)?.dirichlet).toEqual({
       [Dof.Ux]: 0,
-      [Dof.Uy]: 0,
+      [Dof.Uz]: 0,
     });
 
     repo.redo();

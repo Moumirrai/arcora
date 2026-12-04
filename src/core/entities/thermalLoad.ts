@@ -7,61 +7,65 @@ import {
 } from "./elementLoad";
 
 export interface ThermalLoadData extends ElementLoadData {
-  deltaT: number; //uniform temperature change (expansion if > 0)
-  deltaTGradient: number; //temperature gradient across section depth
+  deltaTtop: number; //temperature change of the top face (local -z side)
+  deltaTbottom: number; //temperature change of the bottom face (local +z side)
 }
 
 export type ThermalLoadDataPartial = WithOptional<ThermalLoadData, "id">;
 
 export class ThermalLoad extends ElementLoad {
-  #deltaT: number;
-  #deltaTGradient: number;
+  #deltaTtop: number;
+  #deltaTbottom: number;
 
   constructor(model: Model, data: ThermalLoadDataPartial) {
     super(model, data);
-    this.#deltaT = data.deltaT;
-    this.#deltaTGradient = data.deltaTGradient;
+    this.#deltaTtop = data.deltaTtop;
+    this.#deltaTbottom = data.deltaTbottom;
   }
 
-  get deltaT(): number {
-    return this.#deltaT;
+  get deltaTtop(): number {
+    return this.#deltaTtop;
   }
 
-  set deltaT(value: number) {
-    this.#deltaT = value;
+  set deltaTtop(value: number) {
+    this.#deltaTtop = value;
     this.markDirty();
   }
 
-  get deltaTGradient(): number {
-    return this.#deltaTGradient;
+  get deltaTbottom(): number {
+    return this.#deltaTbottom;
   }
 
-  set deltaTGradient(value: number) {
-    this.#deltaTGradient = value;
+  set deltaTbottom(value: number) {
+    this.#deltaTbottom = value;
     this.markDirty();
   }
 
-  getEquivalentNodalForces(): Float64Array {
+  #fixedEndComponents(): { fAxial: number; fMoment: number } {
     const E = this.material.E;
     const alpha = this.material.alpha;
     const A = this.crossection.area;
     const Iy = this.crossection.Iy;
+    const h = this.crossection.height;
 
-    const fAxial = E * A * alpha * this.#deltaT;
-    const fMoment = E * Iy * alpha * this.#deltaTGradient;
+    const dT0 = (this.#deltaTtop + this.#deltaTbottom) / 2;
+    const dT1 = this.#deltaTbottom - this.#deltaTtop;
+
+    return {
+      fAxial: E * A * alpha * dT0,
+      fMoment: ((E * Iy * alpha) / h) * dT1,
+    };
+  }
+
+  getEquivalentNodalForces(): Float64Array {
+    const { fAxial, fMoment } = this.#fixedEndComponents();
 
     const f = new Float64Array([-fAxial, 0, -fMoment, fAxial, 0, fMoment]);
     return this.element.condenseLocalForces(f);
   }
 
   getInternalForceContribution(x: number): InternalForceContribution {
-    const E = this.material.E;
-    const alpha = this.material.alpha;
-    const A = this.crossection.area;
-    const Iy = this.crossection.Iy;
-
-    const fAxial = E * A * alpha * this.#deltaT;
-    const fMoment = E * Iy * alpha * this.#deltaTGradient;
+    const { fAxial, fMoment } = this.#fixedEndComponents();
 
     const f = this.element.condenseLocalForces(
       new Float64Array([-fAxial, 0, -fMoment, fAxial, 0, fMoment])
@@ -69,15 +73,15 @@ export class ThermalLoad extends ElementLoad {
     return {
       N: f[0]!,
       V: f[1]!,
-      M: f[2]! + f[1]! * x,
+      M: f[2]! - f[1]! * x,
     };
   }
 
   override toData(): ThermalLoadData {
     return {
       ...super.toData(),
-      deltaT: this.#deltaT,
-      deltaTGradient: this.#deltaTGradient,
+      deltaTtop: this.#deltaTtop,
+      deltaTbottom: this.#deltaTbottom,
     };
   }
 }

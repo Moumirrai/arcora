@@ -28,6 +28,7 @@ function addMaterialAndCrossection(model: Model): {
   });
   const crossection = new Crossection(model, {
     area: 0.01,
+    height: 0.5,
     Iy: 8.333e-6,
     Iz: 8.333e-6,
   });
@@ -153,8 +154,8 @@ describe("RemoveNodeOperation", () => {
       nodeID: nodeA.id,
       loadCaseID: "lc1",
       Fx: 100,
-      Fy: 0,
-      Mz: 0,
+      Fz: 0,
+      My: 0,
     });
     model.loads.set(load.id, load);
     expect(model.loads.size).toBe(1);
@@ -510,7 +511,7 @@ describe("RemoveNodeOperation cascades to boundary condition", () => {
 
     const addOp = new AddBoundaryConditionOperation({
       nodeId: node.id,
-      dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0, [Dof.Rz]: 0 },
+      dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0, [Dof.Ry]: 0 },
     });
     const addTxn = new Transaction("Add BC");
     addTxn.addCommand(addOp);
@@ -537,8 +538,8 @@ describe("RemoveNodeOperation cascades to boundary condition", () => {
     expect(model.boundaryConditions.size).toBe(1);
     expect(model.boundaryConditions.get(node.id)?.dirichlet).toEqual({
       [Dof.Ux]: 0,
-      [Dof.Uy]: 0,
-      [Dof.Rz]: 0,
+      [Dof.Uz]: 0,
+      [Dof.Ry]: 0,
     });
     expect(Array.from(emitted.at(-1)!.added.values())).toEqual(
       expect.arrayContaining([
@@ -593,8 +594,8 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     addDependentBC(repo, {
       nodeId: slave.id,
       dependent: {
-        [Dof.Rz]: {
-          masters: [{ nodeId: master.id, dof: Dof.Rz, coefficient: 2 }],
+        [Dof.Ry]: {
+          masters: [{ nodeId: master.id, dof: Dof.Ry, coefficient: 2 }],
         },
       },
     });
@@ -603,7 +604,7 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     delTxn.addCommand(new RemoveNodeOperation(master.id));
     repo.commit(delTxn);
 
-    const dep = model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Rz];
+    const dep = model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Ry];
     // The axis entry survives so the DOF stays constrained rather than going
     // free; an empty `masters` array reads as "fixed at constant ?? 0".
     expect(dep).toBeDefined();
@@ -620,10 +621,10 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     addDependentBC(repo, {
       nodeId: slave.id,
       dependent: {
-        [Dof.Rz]: {
+        [Dof.Ry]: {
           masters: [
-            { nodeId: doomed.id, dof: Dof.Rz, coefficient: 2 },
-            { nodeId: survivor.id, dof: Dof.Rz, coefficient: 3 },
+            { nodeId: doomed.id, dof: Dof.Ry, coefficient: 2 },
+            { nodeId: survivor.id, dof: Dof.Ry, coefficient: 3 },
           ],
         },
       },
@@ -634,8 +635,8 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     repo.commit(delTxn);
 
     expect(
-      model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Rz]?.masters
-    ).toEqual([{ nodeId: survivor.id, dof: Dof.Rz, coefficient: 3 }]);
+      model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Ry]?.masters
+    ).toEqual([{ nodeId: survivor.id, dof: Dof.Ry, coefficient: 3 }]);
   });
 
   it("preserves constant and unrelated dirichlet and spring axes", () => {
@@ -646,12 +647,12 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
 
     addDependentBC(repo, {
       nodeId: slave.id,
-      dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: -1 },
+      dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: -1 },
       spring: { [Dof.Ux]: { stiffness: 500 } },
       dependent: {
-        [Dof.Rz]: {
+        [Dof.Ry]: {
           constant: 0.25,
-          masters: [{ nodeId: master.id, dof: Dof.Rz, coefficient: 1 }],
+          masters: [{ nodeId: master.id, dof: Dof.Ry, coefficient: 1 }],
         },
       },
     });
@@ -663,9 +664,9 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     expect(model.boundaryConditions.get(slave.id)).toEqual({
       nodeId: slave.id,
       rotation: 0,
-      dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: -1 },
+      dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: -1 },
       spring: { [Dof.Ux]: { stiffness: 500 } },
-      dependent: { [Dof.Rz]: { constant: 0.25, masters: [] } },
+      dependent: { [Dof.Ry]: { constant: 0.25, masters: [] } },
     });
   });
 
@@ -679,8 +680,8 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     addDependentBC(repo, {
       nodeId: slave.id,
       dependent: {
-        [Dof.Rz]: {
-          masters: [{ nodeId: master.id, dof: Dof.Rz, coefficient: 2 }],
+        [Dof.Ry]: {
+          masters: [{ nodeId: master.id, dof: Dof.Ry, coefficient: 2 }],
         },
       },
     });
@@ -688,8 +689,8 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     addDependentBC(repo, {
       nodeId: untouched.id,
       dependent: {
-        [Dof.Rz]: {
-          masters: [{ nodeId: slave.id, dof: Dof.Rz, coefficient: 1 }],
+        [Dof.Ry]: {
+          masters: [{ nodeId: slave.id, dof: Dof.Ry, coefficient: 1 }],
         },
       },
     });
@@ -727,8 +728,8 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     addDependentBC(repo, {
       nodeId: slave.id,
       dependent: {
-        [Dof.Rz]: {
-          masters: [{ nodeId: master.id, dof: Dof.Rz, coefficient: 2 }],
+        [Dof.Ry]: {
+          masters: [{ nodeId: master.id, dof: Dof.Ry, coefficient: 2 }],
         },
       },
     });
@@ -740,14 +741,14 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     delTxn.addCommand(new RemoveNodeOperation(master.id));
     repo.commit(delTxn);
     expect(
-      model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Rz]?.masters
+      model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Ry]?.masters
     ).toEqual([]);
 
     repo.undo();
     expect(model.nodes.has(master.id)).toBe(true);
     expect(
-      model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Rz]?.masters
-    ).toEqual([{ nodeId: master.id, dof: Dof.Rz, coefficient: 2 }]);
+      model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Ry]?.masters
+    ).toEqual([{ nodeId: master.id, dof: Dof.Ry, coefficient: 2 }]);
     // The repair must be reported on the way back too, otherwise a consumer
     // of the change stream never learns the masters came back.
     expect(
@@ -757,7 +758,7 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     repo.redo();
     expect(model.nodes.has(master.id)).toBe(false);
     expect(
-      model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Rz]?.masters
+      model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Ry]?.masters
     ).toEqual([]);
     expect(
       emitted.at(-1)!.changed.get(changeKey("boundaryCondition", slave.id))
@@ -774,16 +775,16 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     addDependentBC(repo, {
       nodeId: left.id,
       dependent: {
-        [Dof.Rz]: {
-          masters: [{ nodeId: master.id, dof: Dof.Rz, coefficient: 2 }],
+        [Dof.Ry]: {
+          masters: [{ nodeId: master.id, dof: Dof.Ry, coefficient: 2 }],
         },
       },
     });
     addDependentBC(repo, {
       nodeId: right.id,
       dependent: {
-        [Dof.Uy]: {
-          masters: [{ nodeId: master.id, dof: Dof.Uy, coefficient: 5 }],
+        [Dof.Uz]: {
+          masters: [{ nodeId: master.id, dof: Dof.Uz, coefficient: 5 }],
         },
       },
     });
@@ -793,10 +794,10 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     repo.commit(delTxn);
 
     expect(
-      model.boundaryConditions.get(left.id)?.dependent?.[Dof.Rz]?.masters
+      model.boundaryConditions.get(left.id)?.dependent?.[Dof.Ry]?.masters
     ).toEqual([]);
     expect(
-      model.boundaryConditions.get(right.id)?.dependent?.[Dof.Uy]?.masters
+      model.boundaryConditions.get(right.id)?.dependent?.[Dof.Uz]?.masters
     ).toEqual([]);
   });
 
@@ -810,8 +811,8 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     addDependentBC(repo, {
       nodeId: slave.id,
       dependent: {
-        [Dof.Rz]: {
-          masters: [{ nodeId: master.id, dof: Dof.Rz, coefficient: 2 }],
+        [Dof.Ry]: {
+          masters: [{ nodeId: master.id, dof: Dof.Ry, coefficient: 2 }],
         },
       },
     });
@@ -825,8 +826,8 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     repo.commit(delTxn);
 
     expect(
-      model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Rz]?.masters
-    ).toEqual([{ nodeId: master.id, dof: Dof.Rz, coefficient: 2 }]);
+      model.boundaryConditions.get(slave.id)?.dependent?.[Dof.Ry]?.masters
+    ).toEqual([{ nodeId: master.id, dof: Dof.Ry, coefficient: 2 }]);
     expect(model.boundaryConditions.has(bystander.id)).toBe(false);
   });
 });

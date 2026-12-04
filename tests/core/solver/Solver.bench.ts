@@ -34,6 +34,7 @@ function buildFrame(): Frame {
   model.materials.set(material.id, material);
   const xs = new Crossection(model, {
     area: 0.02,
+    height: 0.5,
     Iy: 8.33e-5,
     Iz: 8.33e-5,
   });
@@ -82,7 +83,7 @@ function buildFrame(): Frame {
     model.boundaryConditions.set(rows[0]![i]!, {
       nodeId: rows[0]![i]!,
       rotation: 0,
-      dirichlet: { [Dof.Ux]: 0, [Dof.Uy]: 0, [Dof.Rz]: 0 },
+      dirichlet: { [Dof.Ux]: 0, [Dof.Uz]: 0, [Dof.Ry]: 0 },
     });
   }
 
@@ -94,21 +95,21 @@ function buildFrame(): Frame {
       nodeID: id,
       loadCaseID: lc.id,
       Fx: 25000,
-      Fy: 0,
-      Mz: 0,
+      Fz: 0,
+      My: 0,
     });
     model.loads.set(load.id, load);
     windLoads.push(load);
   }
-  // Gravity: vertical load on the roof nodes.
+  // Gravity: vertical load on the roof nodes (+z is down).
   const roofLoads: NodalLoad[] = [];
   for (let i = 0; i <= BAYS; i++) {
     const load = new NodalLoad(model, {
       nodeID: rows[STOREYS]![i]!,
       loadCaseID: lc.id,
       Fx: 0,
-      Fy: -120000,
-      Mz: 0,
+      Fz: 120000,
+      My: 0,
     });
     model.loads.set(load.id, load);
     roofLoads.push(load);
