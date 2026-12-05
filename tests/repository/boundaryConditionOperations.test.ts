@@ -53,7 +53,9 @@ describe("AddBoundaryConditionOperation", () => {
     const node = addNode(repo);
 
     const emitted: { added: Map<string, { kind: string; id: string }> }[] = [];
-    repo.onChange((c) => emitted.push(c));
+    repo.onChange((event) => {
+      if (event.type === "change") emitted.push(event.changes);
+    });
 
     const op = new AddBoundaryConditionOperation({
       nodeId: node.id,

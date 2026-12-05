@@ -6,7 +6,11 @@ import {
   recordRemoved,
   type TransactionChanges,
 } from "../changes";
-import { createLoad, loadToData, type LoadData } from "./loadData";
+import {
+  createLoad,
+  loadToData,
+  type LoadData,
+} from "../../core/entities/loadData";
 
 export class RemoveLoadOperation implements IOperation {
   #loadData?: LoadData;

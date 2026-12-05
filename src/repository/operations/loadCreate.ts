@@ -6,7 +6,7 @@ import {
   recordRemoved,
   type TransactionChanges,
 } from "../changes";
-import { createLoad, type LoadDataPartial } from "./loadData";
+import { createLoad, type LoadDataPartial } from "../../core/entities/loadData";
 
 export class AddLoadOperation implements IOperation {
   public readonly id: string;

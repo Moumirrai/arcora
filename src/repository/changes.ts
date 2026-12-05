@@ -18,6 +18,10 @@ export type TransactionChanges = {
   removed: Map<string, RepositoryChange>;
 };
 
+export type RepositoryEvent =
+  | { type: "change"; changes: TransactionChanges }
+  | { type: "reset" };
+
 export function createTransactionChanges(): TransactionChanges {
   return {
     added: new Map(),

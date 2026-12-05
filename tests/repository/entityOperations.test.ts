@@ -95,7 +95,9 @@ describe("AddMaterialOperation", () => {
     const model = new Model();
     const repo = new ModelRepository(model);
     const emitted: { added: Map<string, { kind: string; id: string }> }[] = [];
-    repo.onChange((c) => emitted.push(c));
+    repo.onChange((event) => {
+      if (event.type === "change") emitted.push(event.changes);
+    });
 
     const op = new AddMaterialOperation({
       E: 1,
@@ -160,7 +162,9 @@ describe("UpdateMaterialOperation", () => {
 
     const emitted: { changed: Map<string, { kind: string; id: string }> }[] =
       [];
-    repo.onChange((c) => emitted.push(c));
+    repo.onChange((event) => {
+      if (event.type === "change") emitted.push(event.changes);
+    });
 
     const updateOp = new UpdateMaterialOperation({
       id: materialID,
@@ -283,7 +287,9 @@ describe("AddCrossectionOperation", () => {
     const model = new Model();
     const repo = new ModelRepository(model);
     const emitted: { added: Map<string, { kind: string; id: string }> }[] = [];
-    repo.onChange((c) => emitted.push(c));
+    repo.onChange((event) => {
+      if (event.type === "change") emitted.push(event.changes);
+    });
 
     const op = new AddCrossectionOperation({
       area: 1,

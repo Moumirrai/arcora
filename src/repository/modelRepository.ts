@@ -1,13 +1,14 @@
 import type { Model } from "../core/model";
 import type { Transaction } from "./Transaction";
-import { createTransactionChanges, type TransactionChanges } from "./changes";
+import { createTransactionChanges, type RepositoryEvent } from "./changes";
+import type { ModelSnapshot } from "../core/modelSnapshot";
 
-export type TransactionChangeListener = (changes: TransactionChanges) => void;
+export type RepositoryEventListener = (event: RepositoryEvent) => void;
 
 export class ModelRepository {
   #undoStack: Transaction[] = [];
   #redoStack: Transaction[] = [];
-  #listeners: Set<TransactionChangeListener> = new Set();
+  #listeners: Set<RepositoryEventListener> = new Set();
   #model: Model;
   #maxUndoHistory: number = 100;
 
@@ -16,7 +17,7 @@ export class ModelRepository {
     this.#maxUndoHistory = undoHistory ?? 100;
   }
 
-  public onChange(listener: TransactionChangeListener): () => void {
+  public onChange(listener: RepositoryEventListener): () => void {
     this.#listeners.add(listener);
     return () => {
       this.#listeners.delete(listener);
@@ -31,9 +32,9 @@ export class ModelRepository {
     return [...this.#redoStack];
   }
 
-  private emitChange(changes: TransactionChanges): void {
+  private emit(event: RepositoryEvent): void {
     for (const listener of this.#listeners) {
-      listener(changes);
+      listener(event);
     }
   }
 
@@ -47,7 +48,7 @@ export class ModelRepository {
       return;
     }
 
-    this.emitChange(changes);
+    this.emit({ type: "change", changes });
   }
 
   public commit(transaction: Transaction): void {
@@ -64,7 +65,7 @@ export class ModelRepository {
     if (this.#undoStack.length > this.#maxUndoHistory) this.#undoStack.shift();
     this.#redoStack = [];
 
-    this.emitChange(changes);
+    this.emit({ type: "change", changes });
   }
 
   public undo(count: number = 1): void {
@@ -89,7 +90,7 @@ export class ModelRepository {
       }
 
       this.#redoStack.push(transaction);
-      this.emitChange(changes);
+      this.emit({ type: "change", changes });
     }
   }
 
@@ -119,7 +120,20 @@ export class ModelRepository {
         this.#undoStack.shift();
       }
 
-      this.emitChange(changes);
+      this.emit({ type: "change", changes });
     }
+  }
+
+  /** Serializable object snapshot of the model */
+  public toSnapshot(): ModelSnapshot {
+    return this.#model.toSnapshot();
+  }
+
+  /** Restores a snapshot, clears history, and emits `reset` */
+  public restore(value: unknown): void {
+    this.#model.restore(value);
+    this.#undoStack = [];
+    this.#redoStack = [];
+    this.emit({ type: "reset" });
   }
 }

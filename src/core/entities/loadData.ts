@@ -1,30 +1,30 @@
-import type { Model } from "@arcora/core/model";
-import type { Load } from "@arcora/core/entities/load";
+import type { Model } from "../model";
+import type { Load } from "./load";
 import {
   NodalLoad,
   type NodalLoadData,
   type NodalLoadDataPartial,
-} from "@arcora/core/entities/nodalLoad";
+} from "./nodalLoad";
 import {
   UniformLoad,
   type UniformLoadData,
   type UniformLoadDataPartial,
-} from "@arcora/core/entities/uniformLoad";
+} from "./uniformLoad";
 import {
   TrapezoidalLoad,
   type TrapezoidalLoadData,
   type TrapezoidalLoadDataPartial,
-} from "@arcora/core/entities/trapezoidalLoad";
+} from "./trapezoidalLoad";
 import {
   PointLoadOnSpan,
   type PointLoadOnSpanData,
   type PointLoadOnSpanDataPartial,
-} from "@arcora/core/entities/pointLoadOnSpan";
+} from "./pointLoadOnSpan";
 import {
   ThermalLoad,
   type ThermalLoadData,
   type ThermalLoadDataPartial,
-} from "@arcora/core/entities/thermalLoad";
+} from "./thermalLoad";
 
 export type LoadType =
   | "nodal"

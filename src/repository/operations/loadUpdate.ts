@@ -1,7 +1,11 @@
 import type { IOperation } from "../IOperation";
 import type { Model } from "../../core/model";
 import { recordChanged, type TransactionChanges } from "../changes";
-import { loadToData, loadTypeOf, type LoadData } from "./loadData";
+import {
+  loadToData,
+  loadTypeOf,
+  type LoadData,
+} from "../../core/entities/loadData";
 import type { NodalLoad } from "../../core/entities/nodalLoad";
 import type { UniformLoad } from "../../core/entities/uniformLoad";
 import type { TrapezoidalLoad } from "../../core/entities/trapezoidalLoad";

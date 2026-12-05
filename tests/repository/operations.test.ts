@@ -80,7 +80,9 @@ describe("AddNodeOperation", () => {
     const model = new Model();
     const repo = new ModelRepository(model);
     const emitted: unknown[] = [];
-    repo.onChange((c) => emitted.push(c));
+    repo.onChange((event) => {
+      if (event.type === "change") emitted.push(event.changes);
+    });
 
     const op = new AddNodeOperation({ x: 0, z: 0 });
     const txn = new Transaction("Add");
@@ -371,7 +373,9 @@ describe("Change tracking", () => {
     repo.commit(elTxn);
 
     const emitted: unknown[] = [];
-    repo.onChange((c) => emitted.push(c));
+    repo.onChange((event) => {
+      if (event.type === "change") emitted.push(event.changes);
+    });
 
     const delOp = new RemoveNodeOperation(nodeA.id);
     const txn = new Transaction("Remove");
@@ -433,7 +437,9 @@ describe("UpdateNodeOperation", () => {
     repo.commit(elTxn);
 
     const emitted: unknown[] = [];
-    repo.onChange((c) => emitted.push(c));
+    repo.onChange((event) => {
+      if (event.type === "change") emitted.push(event.changes);
+    });
 
     const newData = { id: nodeA.id, coords: { x: 5, z: 5 } };
     const updateOp = new UpdateNodeOperation(newData);
@@ -462,7 +468,9 @@ describe("ModelRepository.apply", () => {
     const [nodeA] = makeTwoNodes(repo);
 
     const emitted: unknown[] = [];
-    repo.onChange((c) => emitted.push(c));
+    repo.onChange((event) => {
+      if (event.type === "change") emitted.push(event.changes);
+    });
 
     const newData = { id: nodeA.id, coords: { x: 50, z: 50 } };
     const updateOp = new UpdateNodeOperation(newData);
@@ -507,7 +515,9 @@ describe("RemoveNodeOperation cascades to boundary condition", () => {
       changed: Map<string, { kind: string; id: string }>;
       removed: Map<string, { kind: string; id: string }>;
     }[] = [];
-    repo.onChange((c) => emitted.push(c));
+    repo.onChange((event) => {
+      if (event.type === "change") emitted.push(event.changes);
+    });
 
     const addOp = new AddBoundaryConditionOperation({
       nodeId: node.id,
@@ -696,7 +706,9 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     });
 
     const emitted: Emitted[] = [];
-    repo.onChange((c) => emitted.push(c));
+    repo.onChange((event) => {
+      if (event.type === "change") emitted.push(event.changes);
+    });
 
     const delTxn = new Transaction("Remove master");
     delTxn.addCommand(new RemoveNodeOperation(master.id));
@@ -735,7 +747,9 @@ describe("RemoveNodeOperation cascades to inbound MasterDof references", () => {
     });
 
     const emitted: Emitted[] = [];
-    repo.onChange((c) => emitted.push(c));
+    repo.onChange((event) => {
+      if (event.type === "change") emitted.push(event.changes);
+    });
 
     const delTxn = new Transaction("Remove master");
     delTxn.addCommand(new RemoveNodeOperation(master.id));

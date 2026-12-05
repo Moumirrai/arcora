@@ -4,11 +4,13 @@ export { Model } from "@arcora/core/model";
 export { Material } from "@arcora/core/entities/material";
 export { Crossection } from "@arcora/core/entities/crossection";
 export { ModelRepository } from "@arcora/repository/modelRepository";
+export type { RepositoryEventListener } from "@arcora/repository/modelRepository";
 export { Transaction } from "@arcora/repository/Transaction";
 export type { IOperation } from "@arcora/repository/IOperation";
 export type {
   RepositoryChange,
   RepositoryChangeKind,
+  RepositoryEvent,
   TransactionChanges,
 } from "@arcora/repository/changes";
 export { changeKey } from "@arcora/repository/changes";
@@ -43,7 +45,12 @@ export type {
   LoadData,
   LoadDataPartial,
   LoadType,
-} from "@arcora/repository/operations/loadData";
+} from "@arcora/core/entities/loadData";
+export type { ModelSnapshot } from "@arcora/core/modelSnapshot";
+export {
+  MODEL_SNAPSHOT_FORMAT,
+  MODEL_SNAPSHOT_VERSION,
+} from "@arcora/core/modelSnapshot";
 export { LoadCase, LoadCaseType } from "@arcora/core/entities/loadCase";
 export { NodalLoad } from "@arcora/core/entities/nodalLoad";
 export { ElementLoad } from "@arcora/core/entities/elementLoad";
